@@ -1,0 +1,28 @@
+# labs
+
+Hands-on lab guides for networking and security, built on the [range](https://github.com/direwolfsecurity/range).
+Written fresh, with free tools, our own words and our own screenshots.
+
+Every lab follows `LAB-TEMPLATE.md`.
+
+**Teachers:** answer keys are kept in a private repo so students can't find them.
+Open an issue here titled "Instructor access" with your name and school, and you'll be added.
+
+Build scripts are written with AI assistance, reviewed by Tim Rosenberg and tested on real hardware.
+
+## License
+
+- **Guides, docs, diagrams and other content:** [CC BY-SA 4.0](LICENSE).
+- **Code and scripts:** [GPL-3.0](LICENSE-CODE).
+
+Use it in your class, change it, share it. Credit "Dire Wolf Security / Tim Rosenberg" and share your changes under the same terms.
+
+## About Dire Wolf Security
+
+Dire Wolf Security is a **fictional company**, made up for teaching. It is not a registered business.
+It sells nothing, offers no services and is not tied to any school, employer or real company.
+Any resemblance to a real organization is a coincidence.
+
+The content is real, though: written by Tim Rosenberg, free to use, copy and change.
+
+Views are my own (Tim Rosenberg), not those of any school, employer or other organization.
