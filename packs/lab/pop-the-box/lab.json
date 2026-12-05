@@ -1,0 +1,53 @@
+{
+  "objective": "A user called bob has an account on a machine on {network}. Get in as bob and read the flag in his home folder.",
+  "intro": "You work from your Kali box ({kali_ip}). The password list rockyou.txt is ready in /usr/share/wordlists. Only attack the target in this lab.",
+  "machines": [
+    {"id": "kali", "role": "attacker", "template": "practice-kali"},
+    {"id": "target", "role": "target", "template": "practice-target"}
+  ],
+  "setup": [
+    {"machine": "target", "do": "user", "name": "bob", "password_hash": "$6$dwlabs01$OMttrDMoGMkoVKNncuhYluPPj/jd3KwpC6gl7w3.rdoGq0r.VuxnBjmP.mcb8jecjYwIPXOK/MwkiwFFQ9vsY."},
+    {"machine": "target", "do": "flag", "id": "bob-flag", "path": "/home/bob/flag.txt", "owner": "bob"}
+  ],
+  "tasks": [
+    {
+      "id": "find-the-door",
+      "title": "Find the way in",
+      "goal": "Find the login service on {target_ip}.",
+      "tool": "Use nmap to list open TCP ports.",
+      "do": "nmap -sT {target_ip}",
+      "expect": "One open port, with ssh in the SERVICE column.",
+      "hint": "SSH is how people log in to Linux machines over the network.",
+      "frameworks": ["attack:T1046"],
+      "questions": [
+        {"id": "login-port", "ask": "Which TCP port is the login service on? (just the number)", "answer_sha256": ["785f3ec7eb32f30b90cd0fcf3657d388b5ff4297f2f9716ff66e9b69c05ddd09", "1eb78fd38e82341ca305b0d81339a1bcb1c8e473462998b262973684c48ff628"], "points": 5}
+      ]
+    },
+    {
+      "id": "guess-the-password",
+      "title": "Guess bob's password",
+      "goal": "Find bob's SSH password by trying the passwords in rockyou.txt.",
+      "tool": "Use hydra with the rockyou.txt list against SSH.",
+      "do": "hydra -l bob -P /usr/share/wordlists/rockyou.txt -t 4 ssh://{target_ip}",
+      "expect": "After a short wait, a line with login: bob and password: followed by the password.",
+      "hint": "rockyou.txt is sorted with the most used passwords first, so a weak one is found fast. -t 4 keeps hydra polite; SSH drops too many tries at once.",
+      "frameworks": ["attack:T1110.001"],
+      "questions": [
+        {"id": "password", "ask": "What is bob's password?", "answer_sha256": ["a941a4c4fd0c01cddef61b8be963bf4c1e2b0811c037ce3f1835fddf6ef6c223"], "points": 15}
+      ]
+    },
+    {
+      "id": "read-the-flag",
+      "title": "Log in and read the flag",
+      "goal": "Log in to {target_ip} as bob and read flag.txt in his home folder.",
+      "tool": "Use ssh, then cat.",
+      "do": "ssh bob@{target_ip}   (answer yes, then type the password)   then: cat flag.txt",
+      "expect": "A line that looks like DW{{...}}: that is your flag.",
+      "hint": "After logging in you are in /home/bob. ls shows the files there.",
+      "frameworks": ["attack:T1021.004", "attack:T1078"],
+      "questions": [
+        {"id": "flag", "ask": "What is in flag.txt?", "flag": "bob-flag", "points": 20}
+      ]
+    }
+  ]
+}

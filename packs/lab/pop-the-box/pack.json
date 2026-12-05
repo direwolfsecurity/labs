@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "id": "pop-the-box",
+  "type": "lab",
+  "title": "Pop the box: a weak SSH password",
+  "summary": "A user on the target picked a password from a famous leaked list. Find the way in, guess the password with hydra and rockyou.txt, log in and read the flag.",
+  "version": "1.0.0",
+  "released": "2026-12-05",
+  "level": "intro",
+  "minutes": 45,
+  "frameworks": ["attack:T1046", "attack:T1110.001", "attack:T1021.004", "attack:T1078"],
+  "tags": ["passwords", "ssh", "hydra", "nmap", "brute force"],
+  "authors": ["Tim Rosenberg"],
+  "publisher": "Dire Wolf Security",
+  "license": "CC-BY-SA-4.0",
+  "changes": [{"version": "1.0.0", "date": "2026-12-05", "notes": "First release."}]
+}
