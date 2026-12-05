@@ -1,0 +1,50 @@
+{
+  "objective": "One machine on {network} offers a remote login service. Find it, find the port, and name the software that runs it.",
+  "intro": "You work from your Kali box ({kali_ip}). Open a terminal there: the console on the right is your Kali desktop. The target is on the same private network, with nothing else around.",
+  "machines": [
+    {"id": "kali", "role": "attacker", "template": "practice-kali"},
+    {"id": "target", "role": "target", "template": "practice-target"}
+  ],
+  "tasks": [
+    {
+      "id": "is-it-up",
+      "title": "Check the target is up",
+      "goal": "Check that the target at {target_ip} answers on the network.",
+      "tool": "Use ping in a terminal on your Kali box.",
+      "do": "ping -c 3 {target_ip}",
+      "expect": "Three lines that start with 64 bytes from {target_ip}, each with ttl= and a time in ms.",
+      "hint": "Each reply line shows ttl= followed by a number. Linux starts at 64, Windows at 128.",
+      "frameworks": ["attack:T1018"],
+      "questions": [
+        {"id": "ttl", "ask": "What TTL do the replies show?", "answer_sha256": ["a68b412c4282555f15546cf6e1fc42893b7e07f271557ceb021821098dd66c1b"], "points": 5}
+      ]
+    },
+    {
+      "id": "find-the-port",
+      "title": "Find the open port",
+      "goal": "Find which TCP port on {target_ip} is open, and what nmap thinks runs there.",
+      "tool": "Use nmap with a TCP connect scan.",
+      "do": "nmap -sT {target_ip}",
+      "expect": "A table with PORT, STATE and SERVICE, and one row that says open.",
+      "hint": "Look in the PORT column for the row whose STATE is open. The SERVICE column is nmap's guess from the port number.",
+      "frameworks": ["attack:T1046"],
+      "questions": [
+        {"id": "port", "ask": "Which TCP port is open? (just the number)", "answer_sha256": ["785f3ec7eb32f30b90cd0fcf3657d388b5ff4297f2f9716ff66e9b69c05ddd09", "1eb78fd38e82341ca305b0d81339a1bcb1c8e473462998b262973684c48ff628"], "points": 10},
+        {"id": "service", "ask": "Which service does nmap name for it?", "answer_sha256": ["7f5a55cf3f88be936fb9440249cb449f3067ccee4b525d0027dc9278a29c32c1"], "points": 5}
+      ]
+    },
+    {
+      "id": "name-the-software",
+      "title": "Name the software",
+      "goal": "Find out which software really answers on that port, not just nmap's guess from the number.",
+      "tool": "Use nmap's version detection on the open port.",
+      "do": "nmap -sV -p 22 {target_ip}",
+      "expect": "The same row with a VERSION column that names the software and its version.",
+      "hint": "-sV makes nmap talk to the service and read what it says about itself. The first word of VERSION is the software.",
+      "frameworks": ["attack:T1046"],
+      "questions": [
+        {"id": "software", "ask": "What is the first word of the VERSION column?", "answer_sha256": ["fccc979cdc29e8005d55e912ecde5d25279fcbff16c703f578af77334472303b"], "points": 10}
+      ]
+    }
+  ]
+}

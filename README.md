@@ -3,7 +3,11 @@
 Hands-on lab guides for networking and security, built on the [range](https://github.com/direwolfsecurity/range).
 Written fresh, with free tools, our own words and our own screenshots.
 
-Every lab follows `LAB-TEMPLATE.md`.
+Every lab guide follows `LAB-TEMPLATE.md`.
+
+**Practice labs** (`packs/lab/`) are labs that [ForgeRange](https://github.com/direwolfsecurity/forgerange) starts on
+Proxmox for one student at a time: click Play, get a Kali box and a target, answer the questions, score.
+How to write one: [`LAB-PACKS.md`](LAB-PACKS.md). Their answers are stored as hashes, so they can't be read here.
 
 **Teachers:** answer keys are kept in a private repo so students can't find them.
 Open an issue here titled "Instructor access" with your name and school, and you'll be added.
