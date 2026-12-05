@@ -1,6 +1,6 @@
 {
   "objective": "One machine on {network} offers a remote login service. Find it, find the port, and name the software that runs it.",
-  "intro": "You work from your Kali box ({kali_ip}). Open a terminal there: the console on the right is your Kali desktop. The target is on the same private network, with nothing else around.",
+  "intro": "You work from your Kali box ({kali_ip}). Open a terminal on its desktop. The target is on the same private network, with nothing else around.",
   "machines": [
     {"id": "kali", "role": "attacker", "template": "practice-kali"},
     {"id": "target", "role": "target", "template": "practice-target"}
