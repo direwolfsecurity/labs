@@ -33,6 +33,8 @@ This lab grades **per-run answers** (randomized at start), so ForgeRange must su
 Facts this lab expects: `service`, `port`, `secure`.
 Commands run at start: `/opt/labs/pick-service.sh`.
 
+Apply-ready implementation (real ForgeRange files, golden-test-first): `docs/forgerange-integration.md`.
+
 ## 4. Build and test on hardware
 
 - [ ] `bash target/build.sh` (test mode) reads cleanly.

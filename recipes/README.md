@@ -69,7 +69,9 @@ the existing per-student `flag`:
   ```
 
 The baked script prints the facts and starts the chosen state; it is fully testable offline. The two
-pieces ForgeRange must implement are listed in every such lab's `target/NOTES.md`.
+pieces ForgeRange must implement are listed in every such lab's `target/NOTES.md`, and written out as an
+apply-ready patch against the real ForgeRange Practice-pack code in
+[`docs/forgerange-integration.md`](../docs/forgerange-integration.md).
 
 ## CVE → ATT&CK: a draft you check
 

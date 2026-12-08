@@ -5,7 +5,7 @@
   "summary": "The target runs exactly one network service, picked at random each time the lab starts. Scan it, name the service from its port and banner, and say whether it protects its traffic. Everyone gets the same questions on a different service.",
   "level": "intro",
   "minutes": 30,
-  "tags": ["ports", "services", "nmap", "recon", "ftp", "telnet", "ssh", "http"],
+  "tags": ["ports", "services", "nmap", "recon", "ftp", "telnet", "ssh", "http", "https", "smtp", "mysql"],
   "authors": ["Tim Rosenberg"],
 
   "attack": ["attack:T1046"],
@@ -17,18 +17,27 @@
   "target": {
     "template": "practice-target",
     "listen": [
-      {"proto": "tcp", "port": 21, "service": "ftp", "note": "one of these is up per run"},
+      {"proto": "tcp", "port": 21, "service": "ftp", "note": "exactly one of these is up per run"},
       {"proto": "tcp", "port": 22, "service": "ssh"},
       {"proto": "tcp", "port": 23, "service": "telnet"},
-      {"proto": "tcp", "port": 80, "service": "http"}
+      {"proto": "tcp", "port": 25, "service": "smtp"},
+      {"proto": "tcp", "port": 80, "service": "http"},
+      {"proto": "tcp", "port": 443, "service": "https"},
+      {"proto": "tcp", "port": 3306, "service": "mysql"}
     ],
     "strategy": "services",
-    "notes": "All four services are installed but disabled at boot. ForgeRange runs /opt/labs/pick-service.sh at lab start (the run-facts step); it starts exactly one and prints the facts. No internet needed at run time; build host needs internet to install the packages.",
+    "notes": "Seven services are installed but disabled at boot. ForgeRange runs /opt/labs/pick-service.sh at lab start (the run-facts step); it starts exactly one and prints the facts. No internet at run time; build host needs internet to install the packages. HARDWARE-TEST these bring-up details (flagged in NOTES): the telnet unit (openbsd-inetd + inetutils-telnetd auto-wiring in.telnetd on 24.04); postfix must bind inet_interfaces=all (not loopback) to be reachable from Kali; mariadb bind-address must be 0.0.0.0; nginx serves https on 443 with the self-signed cert and its default :80 site is removed so it never clashes with apache.",
     "build": [
-      {"op": "apt-install", "packages": ["openssh-server", "vsftpd", "apache2", "inetutils-telnetd", "openbsd-inetd"]},
-      {"op": "run", "shell": "systemctl disable --now ssh vsftpd apache2 openbsd-inetd >/dev/null 2>&1 || true"},
+      {"op": "run", "shell": "echo 'postfix postfix/main_mailer_type select Internet Site' | debconf-set-selections && echo 'postfix postfix/mailname string lab.local' | debconf-set-selections"},
+      {"op": "apt-install", "packages": ["openssh-server", "vsftpd", "apache2", "inetutils-telnetd", "openbsd-inetd", "postfix", "mariadb-server", "nginx", "openssl"]},
+      {"op": "run", "shell": "postconf -e 'inet_interfaces = all' && postconf -e 'mydestination = localhost'"},
+      {"op": "run", "shell": "for f in /etc/mysql/mariadb.conf.d/50-server.cnf /etc/mysql/mysql.conf.d/mysqld.cnf; do [ -f \"$f\" ] && sed -i 's/^\\s*bind-address.*/bind-address = 0.0.0.0/' \"$f\"; done; true"},
+      {"op": "run", "shell": "openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -subj /CN=lab.local -keyout /etc/ssl/private/lab.key -out /etc/ssl/certs/lab.crt"},
+      {"op": "write-file", "path": "/etc/nginx/sites-available/lab-https", "content": "server {\n    listen 443 ssl default_server;\n    ssl_certificate     /etc/ssl/certs/lab.crt;\n    ssl_certificate_key /etc/ssl/private/lab.key;\n    root /var/www/html;\n}\n"},
+      {"op": "run", "shell": "rm -f /etc/nginx/sites-enabled/default && ln -sf /etc/nginx/sites-available/lab-https /etc/nginx/sites-enabled/lab-https"},
+      {"op": "run", "shell": "systemctl disable --now ssh vsftpd apache2 openbsd-inetd postfix mariadb nginx >/dev/null 2>&1 || true"},
       {"op": "run", "shell": "mkdir -p /opt/labs"},
-      {"op": "write-file", "path": "/opt/labs/pick-service.sh", "content": "#!/usr/bin/env bash\n# Pick one network service at random, start ONLY it, and print this run's facts.\n# ForgeRange runs this as root at lab start (a run-facts setup step) and captures\n# the key=value lines below as the facts it grades fact questions against.\nset -euo pipefail\n\n# name  systemd-unit  port  secure\nCANDIDATES=(\n  \"ftp vsftpd 21 cleartext\"\n  \"ssh ssh 22 encrypted\"\n  \"telnet openbsd-inetd 23 cleartext\"\n  \"http apache2 80 cleartext\"\n)\n\n# Turn every candidate off first, so exactly one ends up listening.\nfor c in \"${CANDIDATES[@]}\"; do\n  read -r _name unit _port _secure <<<\"$c\"\n  systemctl disable --now \"$unit\" >/dev/null 2>&1 || true\ndone\n\nchoice=\"${CANDIDATES[RANDOM % ${#CANDIDATES[@]}]}\"\nread -r name unit port secure <<<\"$choice\"\nsystemctl enable --now \"$unit\" >/dev/null 2>&1\n\nprintf 'service=%s\\n' \"$name\"\nprintf 'port=%s\\n' \"$port\"\nprintf 'secure=%s\\n' \"$secure\"\n"},
+      {"op": "write-file", "path": "/opt/labs/pick-service.sh", "content": "#!/usr/bin/env bash\n# Pick one network service at random, start ONLY it, and print this run's facts.\n# ForgeRange runs this as root at lab start (a run-facts setup step) and captures\n# the key=value lines below as the facts it grades fact questions against.\nset -euo pipefail\n\n# name  systemd-unit  port  secure\nCANDIDATES=(\n  \"ftp vsftpd 21 cleartext\"\n  \"ssh ssh 22 encrypted\"\n  \"telnet openbsd-inetd 23 cleartext\"\n  \"smtp postfix 25 cleartext\"\n  \"http apache2 80 cleartext\"\n  \"https nginx 443 encrypted\"\n  \"mysql mariadb 3306 cleartext\"\n)\n\n# Turn every candidate off first, so exactly one ends up listening.\nfor c in \"${CANDIDATES[@]}\"; do\n  read -r _name unit _port _secure <<<\"$c\"\n  systemctl disable --now \"$unit\" >/dev/null 2>&1 || true\ndone\n\nchoice=\"${CANDIDATES[RANDOM % ${#CANDIDATES[@]}]}\"\nread -r name unit port secure <<<\"$choice\"\nsystemctl enable --now \"$unit\" >/dev/null 2>&1\n\nprintf 'service=%s\\n' \"$name\"\nprintf 'port=%s\\n' \"$port\"\nprintf 'secure=%s\\n' \"$secure\"\n"},
       {"op": "run", "shell": "chmod +x /opt/labs/pick-service.sh"}
     ]
   },
@@ -58,7 +67,7 @@
       "tool": "Use nmap's version detection to read the service and its banner.",
       "do": "nmap -sV {target_ip}",
       "expect": "The open row now has a SERVICE (and VERSION) column naming what answers there.",
-      "hint": "The SERVICE column is nmap's name for it. Common ones: 21 ftp, 22 ssh, 23 telnet, 80 http.",
+      "hint": "The SERVICE column is nmap's name for it. Common ones: 21 ftp, 22 ssh, 23 telnet, 25 smtp, 80 http, 443 https, 3306 mysql.",
       "attack": ["attack:T1046"],
       "questions": [
         {"id": "service", "ask": "Which service is running on it? (one word, like ssh or ftp)", "fact": "service", "points": 10}

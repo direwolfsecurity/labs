@@ -22,7 +22,10 @@
     "ftp",
     "telnet",
     "ssh",
-    "http"
+    "http",
+    "https",
+    "smtp",
+    "mysql"
   ],
   "authors": [
     "Tim Rosenberg"

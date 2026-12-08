@@ -53,7 +53,7 @@
       "tool": "Use nmap's version detection to read the service and its banner.",
       "do": "nmap -sV {target_ip}",
       "expect": "The open row now has a SERVICE (and VERSION) column naming what answers there.",
-      "hint": "The SERVICE column is nmap's name for it. Common ones: 21 ftp, 22 ssh, 23 telnet, 80 http.",
+      "hint": "The SERVICE column is nmap's name for it. Common ones: 21 ftp, 22 ssh, 23 telnet, 25 smtp, 80 http, 443 https, 3306 mysql.",
       "frameworks": [
         "attack:T1046"
       ],

@@ -406,6 +406,8 @@ def build_notes(recipe: dict, drafts: list[dict]) -> str:
             "Facts this lab expects: " + ", ".join(f"`{f}`" for e in run_facts for f in e.get("facts", [])) + ".",
             "Commands run at start: " + ", ".join(f"`{e.get('command')}`" for e in run_facts) + ".",
             "",
+            "Apply-ready implementation (real ForgeRange files, golden-test-first): `docs/forgerange-integration.md`.",
+            "",
         ]
 
     lines += [
