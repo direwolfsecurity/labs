@@ -1,0 +1,55 @@
+{
+  "cve": "CVE-2021-41773",
+  "id": "apache-path-traversal",
+  "template": "practice-target",
+  "listen": [
+    {
+      "proto": "tcp",
+      "port": 80,
+      "service": "http"
+    }
+  ],
+  "strategy": "source-build",
+  "notes": "Apache 2.4.49 is not in the Ubuntu repos, so the bake compiles it from the pinned upstream source. The <Directory /> Require all granted plus a cgi ScriptAlias is the documented vulnerable configuration. Build host needs internet; the finished golden template does not.",
+  "build": [
+    {
+      "op": "apt-install",
+      "packages": [
+        "build-essential",
+        "wget",
+        "libpcre2-dev",
+        "libapr1-dev",
+        "libaprutil1-dev",
+        "libexpat1-dev"
+      ]
+    },
+    {
+      "op": "fetch",
+      "url": "https://archive.apache.org/dist/httpd/httpd-2.4.49.tar.gz",
+      "dest": "/tmp/httpd-2.4.49.tar.gz",
+      "sha256": "FILL"
+    },
+    {
+      "op": "run",
+      "shell": "cd /tmp && tar xzf httpd-2.4.49.tar.gz && cd httpd-2.4.49 && ./configure --prefix=/opt/httpd --enable-cgid --enable-cgi --enable-mpms-shared=all >/tmp/httpd-configure.log 2>&1 && make -j2 >/tmp/httpd-make.log 2>&1 && make install >/tmp/httpd-install.log 2>&1"
+    },
+    {
+      "op": "run",
+      "shell": "mkdir -p /opt/httpd/cgi-bin /opt/httpd/htdocs /opt/httpd/logs && echo 'It works.' > /opt/httpd/htdocs/index.html && id www-data >/dev/null 2>&1 || useradd -r -s /usr/sbin/nologin www-data"
+    },
+    {
+      "op": "write-file",
+      "path": "/opt/httpd/conf/httpd.conf",
+      "content": "ServerRoot \"/opt/httpd\"\nListen 80\nLoadModule mpm_event_module modules/mod_mpm_event.so\nLoadModule authz_core_module modules/mod_authz_core.so\nLoadModule unixd_module modules/mod_unixd.so\nLoadModule mime_module modules/mod_mime.so\nLoadModule log_config_module modules/mod_log_config.so\nLoadModule dir_module modules/mod_dir.so\nLoadModule alias_module modules/mod_alias.so\nLoadModule cgid_module modules/mod_cgid.so\nUser www-data\nGroup www-data\nServerName localhost\nPidFile \"/opt/httpd/logs/httpd.pid\"\nTypesConfig conf/mime.types\nDocumentRoot \"/opt/httpd/htdocs\"\n<Directory \"/opt/httpd/htdocs\">\n    Require all granted\n</Directory>\n<Directory />\n    AllowOverride none\n    Require all granted\n</Directory>\nScriptAlias /cgi-bin/ \"/opt/httpd/cgi-bin/\"\n<Directory \"/opt/httpd/cgi-bin\">\n    AllowOverride None\n    Options None\n    Require all granted\n</Directory>\n"
+    },
+    {
+      "op": "write-file",
+      "path": "/etc/systemd/system/httpd.service",
+      "content": "[Unit]\nDescription=Apache 2.4.49 (lab target, CVE-2021-41773)\nAfter=network.target\n\n[Service]\nType=forking\nExecStart=/opt/httpd/bin/apachectl start\nExecStop=/opt/httpd/bin/apachectl stop\nPIDFile=/opt/httpd/logs/httpd.pid\n\n[Install]\nWantedBy=multi-user.target\n"
+    },
+    {
+      "op": "enable-service",
+      "name": "httpd"
+    }
+  ]
+}

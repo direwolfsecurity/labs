@@ -1,0 +1,149 @@
+# CVE recipes: automated Practice-lab targets
+
+A **recipe** is one file that describes a vulnerable target by its CVE. The generator
+([`tools/gen_lab.py`](../tools/gen_lab.py)) turns a recipe into a full Practice lab:
+
+```
+recipes/CVE-2021-41773.json ──▶ tools/gen_lab.py ──▶ packs/lab/<id>/
+                                                       ├── pack.json        (metadata, see LAB-PACKS.md)
+                                                       ├── lab.json         (tasks + questions, answers hashed)
+                                                       └── target/
+                                                           ├── build.json   (declarative bake manifest)
+                                                           ├── build.sh      (reviewable offline bake, fail-closed)
+                                                           └── NOTES.md      (what to verify on hardware)
+```
+
+You write **one recipe**; the generator writes the scaffold. Then a human writes the teaching
+prose (the layered `goal` / `tool` / `hint`), because our labs are read by students below grade
+level and auto-written hints are not good enough. This is on purpose: **automate the plumbing,
+keep the pedagogy human.**
+
+## The two layers (don't mix them up)
+
+| Layer | When | Who runs it | What it does |
+|---|---|---|---|
+| **Bake** (`target.build`) | Once, at build time, **internet allowed** | A build host (Proxmox), like `range`'s `build-templates.sh` | Makes the box vulnerable: compile/install a pinned version, drop the app, configure, enable the service. Result is a **golden template**. |
+| **Per-clone setup** (`lab.setup`) | Every student run, **no internet** | ForgeRange, after the clone boots | Adds this student's `user` and per-run `flag`. Same tiny vocabulary as the hand-written labs. |
+
+The golden template is built once with internet, then cloned offline for each student — exactly how
+`practice-kali` and `practice-target` already work.
+
+## Checksums: fail closed, never faked
+
+The generator **never invents a `sha256` or image digest.** When a pin is unknown it writes the
+sentinel `"FILL"`, and the generated `build.sh` refuses to run until every `FILL` is replaced with a
+real, verified value. Nothing vulnerable ships as "verified" unless a human (or CI) verified the pin.
+
+## CVE → ATT&CK: a draft you check
+
+There is no clean, direct CVE→ATT&CK map. The documented chain is **CVE → CWE** (from NVD) **→ CAPEC
+→ ATT&CK technique**, and it is noisy. So:
+
+- The recipe's explicit `attack` lists **win**. Write the technique the student actually *does*
+  (scan = `T1046`, exploit a public app = `T1190`, run a command through it = `T1059.004`).
+- If a task has no `attack`, the generator adds a **draft** from the CWE using
+  [`tools/attack_suggest.py`](../tools/attack_suggest.py), and marks it in `target/NOTES.md` for review.
+
+## CIP 11.0901
+
+The `pack.json` / `lab.json` schema has no CIP field yet, so the generator keeps CIP mapping in the
+recipe and writes it into `target/NOTES.md` for the instructor. Adding a `cip` field to the pack
+schema (and teaching ForgeRange to carry it) is a recommended follow-up, not done here.
+
+## Recipe format
+
+```jsonc
+{
+  "cve": "CVE-2021-41773",              // required
+  "id": "apache-path-traversal",        // lab + folder id (LAB-PACKS.md rules)
+  "title": "Walk out of the web root",
+  "summary": "One line for the catalog.",
+  "level": "core",                       // intro | core | advanced
+  "minutes": 45,
+  "tags": ["web", "apache", "path traversal", "rce"],
+  "authors": ["Tim Rosenberg"],
+
+  "cwe": ["CWE-22"],                      // from NVD; drives the ATT&CK draft
+  "cvss": 9.8,
+  "attack": ["attack:T1190", "attack:T1059.004"],   // lab-level techniques (override wins)
+  "cip": {"cluster": "11.0901", "tasks": [], "covers": "scanning, web-app exploitation, documenting an exploit"},
+
+  "objective": "Shown to level-5 (Expert) students instead of the task titles.",
+  "intro": "Where the student works, what is on the Kali box already.",
+
+  "target": {                            // the BAKE layer -> golden template
+    "template": "practice-target",       // base template to clone and customize
+    "listen": [{"proto": "tcp", "port": 80, "service": "http"}],
+    "strategy": "source-build",          // source-build | apt-pin | container | drop-app
+    "build": [                           // ordered, declarative; see "Bake vocabulary" below
+      {"op": "apt-install", "packages": ["build-essential", "libpcre2-dev"]},
+      {"op": "fetch", "url": "https://.../httpd-2.4.49.tar.gz", "dest": "/tmp/h.tgz", "sha256": "FILL"},
+      {"op": "run", "shell": "cd /tmp && tar xzf h.tgz && ..."},
+      {"op": "write-file", "path": "/opt/httpd/conf/httpd.conf", "content": "..."},
+      {"op": "enable-service", "name": "httpd"}
+    ]
+  },
+
+  "setup": [                             // the PER-CLONE layer (ForgeRange, offline)
+    {"do": "flag", "id": "web-flag", "path": "/var/www/flag.txt", "owner": "www-data"}
+  ],
+
+  "tasks": [                             // written once; levels reveal different parts (LAB-PACKS.md)
+    {
+      "id": "find-the-port",
+      "title": "Find the web server",
+      "goal": "Find which TCP port on {target_ip} serves web pages.",
+      "tool": "Use nmap with a TCP connect scan.",
+      "do": "nmap -sT {target_ip}",
+      "expect": "A table with one open port, http in the SERVICE column.",
+      "hint": "Web servers usually listen on port 80.",
+      "attack": ["attack:T1046"],
+      "questions": [
+        {"id": "port", "ask": "Which TCP port is open? (just the number)",
+         "answers": ["80", "80/tcp"], "points": 5}
+      ]
+    }
+  ]
+}
+```
+
+### Questions
+
+Write answers in **plain text** in the recipe; the generator hashes them (`answer_sha256`) so this
+public repo never shows them. Use:
+
+- `answers`: list every spelling you accept (`"80"`, `"80/tcp"`). Compared with outside spaces
+  removed, inside spaces collapsed, case-insensitive — same as `tools/hash_answer.py`.
+- `flag`: the id of a `flag` from `setup`, for per-student flags.
+
+Exactly one of `answers` / `flag` per question. Points 1–100.
+
+### Bake vocabulary (`target.build`)
+
+| `op` | Fields | Becomes (in `build.sh`) |
+|---|---|---|
+| `apt-install` | `packages[]` | `virt-customize --install pkg,pkg` |
+| `fetch` | `url`, `dest`, `sha256` | download at bake, checksum-verified (`FILL` = fail closed) |
+| `write-file` | `path`, `content` | `virt-customize --write path:content` |
+| `run` | `shell` | `virt-customize --run-command '...'` |
+| `enable-service` | `name` | `virt-customize --run-command 'systemctl enable name'` |
+| `copy-pinned` | `src` (repo path), `dest`, `sha256` | copy a pinned artifact carried in the release |
+
+`strategy` is a label for humans; the ops are what run. `container` recipes use `apt-install docker`
++ `run` (`docker pull …@sha256:…`), so the vulnerable image is pinned by digest and baked in.
+
+## Make a lab from a recipe
+
+```bash
+python tools/gen_lab.py recipes/CVE-2021-41773.json
+```
+
+Writes `packs/lab/<id>/`. Re-run after editing the recipe; output is deterministic. Then:
+
+1. Fill every `FILL` pin in `target/build.sh` with a verified checksum.
+2. Write the teaching prose a human still owns (`goal` / `tool` / `hint`) if the recipe left it thin.
+3. Build the golden template on a Proxmox host with internet (`bash target/build.sh --go`), test the
+   exploit from Kali, and record results in `target/NOTES.md`.
+4. Bump `version` and add a `changes` line in `pack.json`.
+
+License: GPL-3.0 for the tools, CC BY-SA 4.0 for the recipe content.
