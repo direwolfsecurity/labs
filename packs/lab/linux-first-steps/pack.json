@@ -8,10 +8,32 @@
   "released": "2026-12-08",
   "level": "intro",
   "minutes": 30,
-  "frameworks": ["attack:T1078", "attack:T1082", "attack:T1087.001", "attack:T1033"],
-  "tags": ["linux", "ssh", "enumeration", "command line"],
-  "authors": ["Tim Rosenberg"],
+  "frameworks": [
+    "attack:T1078",
+    "attack:T1082",
+    "attack:T1087.001",
+    "attack:T1033",
+    "cte:401",
+    "cte:402",
+    "cte:407",
+    "cte:409"
+  ],
+  "tags": [
+    "linux",
+    "ssh",
+    "enumeration",
+    "command line"
+  ],
+  "authors": [
+    "Tim Rosenberg"
+  ],
   "publisher": "Dire Wolf Security",
   "license": "CC-BY-SA-4.0",
-  "changes": [{"version": "1.0.0", "date": "2026-12-08", "notes": "First release."}]
+  "changes": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-08",
+      "notes": "First release."
+    }
+  ]
 }

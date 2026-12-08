@@ -1,0 +1,59 @@
+{
+  "cve": null,
+  "id": "know-your-ports",
+  "template": "practice-target",
+  "listen": [
+    {
+      "proto": "tcp",
+      "port": 21,
+      "service": "ftp",
+      "note": "one of these is up per run"
+    },
+    {
+      "proto": "tcp",
+      "port": 22,
+      "service": "ssh"
+    },
+    {
+      "proto": "tcp",
+      "port": 23,
+      "service": "telnet"
+    },
+    {
+      "proto": "tcp",
+      "port": 80,
+      "service": "http"
+    }
+  ],
+  "strategy": "services",
+  "notes": "All four services are installed but disabled at boot. ForgeRange runs /opt/labs/pick-service.sh at lab start (the run-facts step); it starts exactly one and prints the facts. No internet needed at run time; build host needs internet to install the packages.",
+  "build": [
+    {
+      "op": "apt-install",
+      "packages": [
+        "openssh-server",
+        "vsftpd",
+        "apache2",
+        "inetutils-telnetd",
+        "openbsd-inetd"
+      ]
+    },
+    {
+      "op": "run",
+      "shell": "systemctl disable --now ssh vsftpd apache2 openbsd-inetd >/dev/null 2>&1 || true"
+    },
+    {
+      "op": "run",
+      "shell": "mkdir -p /opt/labs"
+    },
+    {
+      "op": "write-file",
+      "path": "/opt/labs/pick-service.sh",
+      "content": "#!/usr/bin/env bash\n# Pick one network service at random, start ONLY it, and print this run's facts.\n# ForgeRange runs this as root at lab start (a run-facts setup step) and captures\n# the key=value lines below as the facts it grades fact questions against.\nset -euo pipefail\n\n# name  systemd-unit  port  secure\nCANDIDATES=(\n  \"ftp vsftpd 21 cleartext\"\n  \"ssh ssh 22 encrypted\"\n  \"telnet openbsd-inetd 23 cleartext\"\n  \"http apache2 80 cleartext\"\n)\n\n# Turn every candidate off first, so exactly one ends up listening.\nfor c in \"${CANDIDATES[@]}\"; do\n  read -r _name unit _port _secure <<<\"$c\"\n  systemctl disable --now \"$unit\" >/dev/null 2>&1 || true\ndone\n\nchoice=\"${CANDIDATES[RANDOM % ${#CANDIDATES[@]}]}\"\nread -r name unit port secure <<<\"$choice\"\nsystemctl enable --now \"$unit\" >/dev/null 2>&1\n\nprintf 'service=%s\\n' \"$name\"\nprintf 'port=%s\\n' \"$port\"\nprintf 'secure=%s\\n' \"$secure\"\n"
+    },
+    {
+      "op": "run",
+      "shell": "chmod +x /opt/labs/pick-service.sh"
+    }
+  ]
+}

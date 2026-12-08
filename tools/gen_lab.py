@@ -75,6 +75,11 @@ def build_pack(recipe: dict, existing: dict | None) -> dict:
         version = existing.get("version", version)
         released = existing.get("released", released)
         changes = existing.get("changes", changes)
+    # Lab-level frameworks: ATT&CK techniques + CIP tasks (ForgeRange's loaded
+    # custom framework, mapped as cte:ID) + CWE ids (cwe:NN).
+    frameworks = list(recipe.get("attack", []))
+    frameworks += [f"cte:{t}" for t in recipe.get("cip", {}).get("tasks", [])]
+    frameworks += [f"cwe:{str(c).upper().replace('CWE-', '')}" for c in recipe.get("cwe", [])]
     return {
         "schema": 1,
         "id": recipe["id"],
@@ -85,7 +90,7 @@ def build_pack(recipe: dict, existing: dict | None) -> dict:
         "released": released,
         "level": recipe.get("level", "intro"),
         "minutes": recipe.get("minutes", 30),
-        "frameworks": list(recipe.get("attack", [])),
+        "frameworks": frameworks,
         "tags": list(recipe.get("tags", [])),
         "authors": list(recipe.get("authors", ["Tim Rosenberg"])),
         "publisher": PUBLISHER,
@@ -101,17 +106,18 @@ def build_questions(task: dict, where: str) -> list[dict]:
     for q in task.get("questions", []):
         if "id" not in q or "ask" not in q or "points" not in q:
             die(f"{where}: a question needs id, ask and points")
-        has_answers = "answers" in q
-        has_flag = "flag" in q
-        if has_answers == has_flag:
-            die(f"{where} q={q.get('id')}: give exactly one of answers / flag")
+        kinds = [k for k in ("answers", "flag", "fact") if k in q]
+        if len(kinds) != 1:
+            die(f"{where} q={q.get('id')}: give exactly one of answers / flag / fact")
         built = {"id": q["id"], "ask": q["ask"]}
-        if has_answers:
+        if "answers" in q:
             if not isinstance(q["answers"], list) or not q["answers"]:
                 die(f"{where} q={q['id']}: answers must be a non-empty list")
             built["answer_sha256"] = [answer_hash(a) for a in q["answers"]]
-        else:
+        elif "flag" in q:
             built["flag"] = q["flag"]
+        else:  # fact: graded at run time against a value captured by a run-facts setup step
+            built["fact"] = q["fact"]
         built["points"] = q["points"]
         out.append(built)
     return out
@@ -128,6 +134,10 @@ def build_lab(recipe: dict, drafts: list[dict]) -> dict:
         setup.append(item)
 
     flag_ids = {e["id"] for e in recipe.get("setup", []) if e.get("do") == "flag"}
+    fact_ids = set()
+    for e in recipe.get("setup", []):
+        if e.get("do") == "run-facts":
+            fact_ids.update(e.get("facts", []))
 
     tasks = []
     for task in recipe["tasks"]:
@@ -151,6 +161,8 @@ def build_lab(recipe: dict, drafts: list[dict]) -> dict:
         for q in task.get("questions", []):
             if "flag" in q and q["flag"] not in flag_ids:
                 die(f"task {task['id']} q={q['id']}: flag '{q['flag']}' is not defined in setup")
+            if "fact" in q and q["fact"] not in fact_ids:
+                die(f"task {task['id']} q={q['id']}: fact '{q['fact']}' is not produced by any run-facts setup step")
         tasks.append(built)
 
     return {
@@ -215,7 +227,7 @@ def build_bake_script(recipe: dict) -> str:
     listen = ", ".join(f'{p["port"]}/{p["proto"]}' for p in target.get("listen", []))
 
     return BAKE_TEMPLATE.format(
-        cve=recipe["cve"],
+        cve=recipe.get("cve", "config lab (no CVE)"),
         lab_id=lab_id,
         base_template=target["template"],
         listen=listen or "(none declared)",
@@ -340,7 +352,7 @@ def build_notes(recipe: dict, drafts: list[dict]) -> str:
     lines = [
         f"# {recipe['id']} — build & verify notes",
         "",
-        f"**CVE:** {recipe['cve']}  ",
+        f"**CVE:** {recipe.get('cve', '(none — config lab)')}  ",
         f"**CWE:** {', '.join(recipe.get('cwe', [])) or '(none given)'}  ",
         f"**CVSS:** {recipe.get('cvss', '(none given)')}",
         "",
@@ -376,6 +388,27 @@ def build_notes(recipe: dict, drafts: list[dict]) -> str:
         "",
         "- [ ] Map to your task numbers: " + (", ".join(str(t) for t in cip.get("tasks", [])) or "_none filled in — add them from your task list_"),
         "",
+    ]
+
+    run_facts = [e for e in recipe.get("setup", []) if e.get("do") == "run-facts"]
+    if run_facts:
+        lines += [
+            "## 3b. ForgeRange support needed: run-facts + fact grading",
+            "",
+            "This lab grades **per-run answers** (randomized at start), so ForgeRange must support two things:",
+            "",
+            "- [ ] **`run-facts` setup step:** at lab start, run the given command on the target as root and",
+            "  capture its stdout `key=value` lines as this run's *facts*. The randomization lives in the baked",
+            "  script, not in ForgeRange — ForgeRange only runs it and stores the facts.",
+            "- [ ] **`fact` question type:** grade the student's answer against the captured fact value, using the",
+            "  same normalization as `answer_sha256` (trim, collapse spaces, case-insensitive).",
+            "",
+            "Facts this lab expects: " + ", ".join(f"`{f}`" for e in run_facts for f in e.get("facts", [])) + ".",
+            "Commands run at start: " + ", ".join(f"`{e.get('command')}`" for e in run_facts) + ".",
+            "",
+        ]
+
+    lines += [
         "## 4. Build and test on hardware",
         "",
         "- [ ] `bash target/build.sh` (test mode) reads cleanly.",
@@ -402,7 +435,7 @@ def main() -> int:
         return 1
 
     recipe = load(args[0])
-    require(recipe, "cve", "id", "title", "summary", "target")
+    require(recipe, "id", "title", "summary", "target")  # cve optional: config labs have none
     if not ID_RE.match(recipe["id"]):
         die(f"id '{recipe['id']}' must be lowercase letters, digits and hyphens (see LAB-PACKS.md)")
     if "template" not in recipe["target"]:
@@ -426,7 +459,7 @@ def main() -> int:
     write_json(pack_path, pack)
     write_json(os.path.join(out_dir, "lab.json"), lab)
 
-    manifest = {"cve": recipe["cve"], "id": recipe["id"], **recipe["target"]}
+    manifest = {"cve": recipe.get("cve"), "id": recipe["id"], **recipe["target"]}
     write_json(os.path.join(out_dir, "target", "build.json"), manifest)
 
     bake = build_bake_script(recipe)
@@ -440,7 +473,11 @@ def main() -> int:
 
     print(f"gen_lab: wrote {out_dir}/")
     print(f"  pack.json  lab.json  target/build.json  target/build.sh  target/NOTES.md")
-    if "FILL" in bake:
+    unfilled = any(
+        s.get("op") in ("fetch", "copy-pinned") and s.get("sha256", "FILL") == "FILL"
+        for s in recipe["target"].get("build", [])
+    )
+    if unfilled:
         print("  NOTE: build.sh is fail-closed — fill the sha256 pins (see target/NOTES.md) before --go.")
     if drafts:
         print(f"  NOTE: {len(drafts)} ATT&CK technique(s) drafted from CWE — review in target/NOTES.md.")

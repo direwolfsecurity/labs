@@ -11,7 +11,11 @@
   "frameworks": [
     "attack:T1046",
     "attack:T1190",
-    "attack:T1059.004"
+    "attack:T1059.004",
+    "cte:502",
+    "cte:902",
+    "cte:1006",
+    "cwe:22"
   ],
   "tags": [
     "web",
