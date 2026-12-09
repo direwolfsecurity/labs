@@ -85,7 +85,7 @@ fi
 
 say "Apply the recipe to the disk (virt-customize, in order)"
 run virt-customize -a "${DISK:-/path/to/clone-disk}" \
-    --install 'build-essential,wget,libpcre2-dev,libapr1-dev,libaprutil1-dev,libexpat1-dev' \
+    --install 'build-essential,wget,libpcre3-dev,libapr1-dev,libaprutil1-dev,libexpat1-dev' \
     --upload "$WORK/httpd-2.4.49.tar.gz:/tmp/httpd-2.4.49.tar.gz" \
     --run-command 'cd /tmp && tar xzf httpd-2.4.49.tar.gz && cd httpd-2.4.49 && ./configure --prefix=/opt/httpd --enable-cgid --enable-cgi --enable-mpms-shared=all >/tmp/httpd-configure.log 2>&1 && make -j2 >/tmp/httpd-make.log 2>&1 && make install >/tmp/httpd-install.log 2>&1' \
     --run-command 'mkdir -p /opt/httpd/cgi-bin /opt/httpd/htdocs /opt/httpd/logs && echo '\''It works.'\'' > /opt/httpd/htdocs/index.html && id www-data >/dev/null 2>&1 || useradd -r -s /usr/sbin/nologin www-data' \
