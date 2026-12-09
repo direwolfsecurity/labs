@@ -69,8 +69,8 @@ BASE_ID="$(qm list | awk -v n="$BASE_NAME" '$2==n {print $1; exit}')"
 
 # ---- downloads (pinned, fail-closed) ----
 say "Downloads"
-verify_pin 'FILL' 'https://archive.apache.org/dist/httpd/httpd-2.4.49.tar.gz'
-download 'https://archive.apache.org/dist/httpd/httpd-2.4.49.tar.gz' "$WORK/httpd-2.4.49.tar.gz" 'FILL'
+verify_pin '345d3b9b218b1974d1cebd5ae72f6a661d83b52d839310222ff9ec94abb62205' 'https://archive.apache.org/dist/httpd/httpd-2.4.49.tar.gz'
+download 'https://archive.apache.org/dist/httpd/httpd-2.4.49.tar.gz' "$WORK/httpd-2.4.49.tar.gz" '345d3b9b218b1974d1cebd5ae72f6a661d83b52d839310222ff9ec94abb62205'
 
 # ---- clone the base template and make it vulnerable ----
 say "Clone $BASE_NAME (id $BASE_ID) to id $NEW_ID, then customize its disk"
