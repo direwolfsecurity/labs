@@ -58,9 +58,9 @@ Addresses (the same for every team; the class rule: **NAT keeps the last octet, 
 
 | | Address |
 |---|---|
-| `{dmz_net}` | 10.10.9.0/24 |
-| `{dmz_gw}` (the Firepower's DMZ side) | 10.10.9.254 |
-| `{web_ip}` | 10.10.9.50 |
+| `{dmz_net}` | 10.9.9.0/24 |
+| `{dmz_gw}` (the Firepower's DMZ side) | 10.9.9.254 |
+| `{web_ip}` | 10.9.9.50 |
 | `{web_public}` | 192.168.{seat}.50 |
 
 Other placeholders: `{inside_net}`, `{team}`.
@@ -102,9 +102,9 @@ Goal: customers reach `{web_public}`; the firewall sends them to `{web_ip}`.
 Tool: Firepower (ASA code), object NAT.
 Do:
 ```
-object network WEB
+object network DMZ-WWW
  host {web_ip}
- nat (dmz,outside) static {web_public}
+ nat (DMZ,outside) static {web_public}
 ```
 Expect: `show nat` lists the static rule; `show xlate` shows it once traffic arrives. The firewall answers ARP for `.50` on the outside, so the edge router can find it.
 
@@ -113,15 +113,16 @@ Goal: an access rule on the outside interface that allows web traffic to the sto
 Tool: an access list bound to the outside interface.
 Do:
 ```
-access-list OUTSIDE_IN extended permit tcp any object WEB eq www
+access-list OUTSIDE_IN extended permit tcp any object DMZ-WWW eq www
 access-group OUTSIDE_IN in interface outside
 ```
 Expect: `show access-list OUTSIDE_IN` shows hit counts going up when someone opens the store.
 Hint: Since ASA 8.3 the rule names the **real** (DMZ) address, not the public one. This is the most common mistake.
+Hint: Interface names are case-sensitive. Ours is `DMZ`, so `nat (dmz,outside)` fails.
 
 **N3. Keep the DMZ out of the office.**
 Goal: the web server cannot start a connection to `{inside_net}`.
-Tool: security levels (inside 100, dmz 50, outside 0) and an access list on the DMZ interface.
+Tool: security levels (inside 100, DMZ 50, outside 0) and an access list on the DMZ interface.
 Do: confirm the levels with `show nameif`; add an access list on the DMZ interface that denies `{inside_net}` and allows only what the server needs going out.
 Expect: from the container, `curl {an inside address}` times out.
 
@@ -206,7 +207,7 @@ setting (`DW_STOREFRONT_CLEAN=1`) installs it without the mess, for a year you w
 
 ## The public address plan (all tiers, decided)
 
-Every team uses the same numbers; DMZ `10.10.9.N` maps to outside `192.168.{seat}.N`. Spread out so a scan
+Every team uses the same numbers; DMZ `10.9.9.N` maps to outside `192.168.{seat}.N`. Spread out so a scan
 has gaps to explain. Where it can, the last octet is the service's **port number**, which doubles as a
 memory aid for 502 (ports): a student who sees `.25` answer should think "mail".
 
@@ -225,8 +226,8 @@ tells a story. The decoy is also a scan lesson: it answers, and it shouldn't be 
 
 | Question | Answer |
 |---|---|
-| Store address | **Static NAT**: 10.10.9.50 to **192.168.{seat}.50** for every team |
-| DMZ | **10.10.9.0/24** for every team, gateway **10.10.9.254**; NAT keeps the last octet |
+| Store address | **Static NAT**: 10.9.9.50 to **192.168.{seat}.50** for every team |
+| DMZ | **10.9.9.0/24** for every team, gateway **10.9.9.254**; NAT keeps the last octet |
 | Public address plan | **.23, .25, .50, .53, .194**, port numbers where possible (see above) |
 | Packages | **Full Ubuntu 24.04 and 26.04 server mirror on GREY**, plus our own packages. Students install the stack by hand. |
 | Planted mess | **Maybe.** If yes, it ships inside `dw-storefront` (see section 6) |
