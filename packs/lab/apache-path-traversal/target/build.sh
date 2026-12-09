@@ -77,7 +77,7 @@ say "Clone $BASE_NAME (id $BASE_ID) to id $NEW_ID, then customize its disk"
 run qm clone "$BASE_ID" "$NEW_ID" --name "apache-path-traversal" --full 1 --pool "$POOL"
 DISK=""
 if (( GO )); then
-    VOLID="$(qm config "$NEW_ID" | awk -F'[: ,]' '/^scsi0:/ {print $2":"$3; exit}')"
+    VOLID="$(qm config "$NEW_ID" | awk -F': ' '/^scsi0:/ {split($2,a,","); print a[1]; exit}')"
     DISK="$(pvesm path "$VOLID")"
     [[ -n "$DISK" ]] || die "Could not resolve the clone's disk path (scsi0)."
     ok "disk: $DISK"
