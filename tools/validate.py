@@ -11,6 +11,7 @@ loads in ForgeRange. Then it checks a few things ForgeRange can't see:
 - no checksum is still FILL in a target build
 - every template is a base template or a golden template built by a lab here
 - with --base: a pack that changed has a higher version than on that branch
+  (changes only under target/, the golden-template build kit, need no new version)
 
 ForgeRange must be next to this repo (../forgerange), or say where with
 --forgerange or the FORGERANGE_DIR environment variable. To get it:
@@ -158,7 +159,10 @@ def bump_errors(base: str) -> list[str]:
     except RuntimeError as error:
         return [f"--base {base}: {error}"]
     errors = []
-    for lab_id in sorted({p.split("/")[2] for p in changed if p.count("/") >= 3}):
+    # target/ is the build kit for the golden template, not part of what ForgeRange loads,
+    # so changing only the build doesn't need a new version.
+    loaded = [p for p in changed if p.count("/") >= 3 and p.split("/")[3] != "target"]
+    for lab_id in sorted({p.split("/")[2] for p in loaded}):
         try:
             old = json.loads(git("show", f"{base}:packs/lab/{lab_id}/pack.json"))
         except (RuntimeError, ValueError):
