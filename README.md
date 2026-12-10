@@ -9,6 +9,9 @@ Every lab guide follows `LAB-TEMPLATE.md`.
 Proxmox for one student at a time: click Play, get a Kali box and a target, answer the questions, score.
 How to write one: [`LAB-PACKS.md`](LAB-PACKS.md). Their answers are stored as hashes, so they can't be read here.
 
+**Using an AI to write labs?** Point it at [`AGENTS.md`](AGENTS.md) first. It has the steps, the rules and the
+check (`python tools/validate.py`) that every pull request must pass.
+
 **Teachers:** answer keys are kept in a private repo so students can't find them.
 Open an issue here titled "Instructor access" with your name and school, and you'll be added.
 

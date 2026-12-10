@@ -398,20 +398,15 @@ def build_notes(recipe: dict, drafts: list[dict]) -> str:
     run_facts = [e for e in recipe.get("setup", []) if e.get("do") == "run-facts"]
     if run_facts:
         lines += [
-            "## 3b. ForgeRange support needed: run-facts + fact grading",
+            "## 3b. Per-run facts (run-facts + fact)",
             "",
-            "This lab grades **per-run answers** (randomized at start), so ForgeRange must support two things:",
-            "",
-            "- [ ] **`run-facts` setup step:** at lab start, run the given command on the target as root and",
-            "  capture its stdout `key=value` lines as this run's *facts*. The randomization lives in the baked",
-            "  script, not in ForgeRange — ForgeRange only runs it and stores the facts.",
-            "- [ ] **`fact` question type:** grade the student's answer against the captured fact value, using the",
-            "  same normalization as `answer_sha256` (trim, collapse spaces, case-insensitive).",
+            "This lab grades **per-run answers**, picked when the lab starts. ForgeRange runs the command below on",
+            "the target and reads its `key=value` lines (see LAB-PACKS.md, \"Answers picked at lab start\").",
             "",
             "Facts this lab expects: " + ", ".join(f"`{f}`" for e in run_facts for f in e.get("facts", [])) + ".",
             "Commands run at start: " + ", ".join(f"`{e.get('command')}`" for e in run_facts) + ".",
             "",
-            "Apply-ready implementation (real ForgeRange files, golden-test-first): `docs/forgerange-integration.md`.",
+            "- [ ] On the built template, run each command by hand a few times: every fact prints every time.",
             "",
         ]
 

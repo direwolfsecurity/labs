@@ -48,7 +48,7 @@ The generator fills each lab's `frameworks` array (in `pack.json`) from the reci
 - `attack:` from the recipe's `attack` list (lab-level) and each task's `attack`.
 - `cte:` from `cip.tasks` — ForgeRange loads the CIP 11.0901 task list as a custom framework and packs
   map to it as `cte:<task>` (e.g. `cte:502`).
-- `cwe:` from the recipe's `cwe` list (e.g. `CWE-22` → `cwe:22`).
+- `cwe:` from the recipe's `cwe` list (e.g. `CWE-22` → `cwe:CWE-22`; ForgeRange needs the `CWE-` part).
 
 ## Per-run (randomized) answers: `run-facts` + `fact`
 
@@ -68,10 +68,9 @@ the existing per-student `flag`:
   {"id": "port", "ask": "Which TCP port is open?", "fact": "port", "points": 10}
   ```
 
-The baked script prints the facts and starts the chosen state; it is fully testable offline. The two
-pieces ForgeRange must implement are listed in every such lab's `target/NOTES.md`, and written out as an
-apply-ready patch against the real ForgeRange Practice-pack code in
-[`docs/forgerange-integration.md`](../docs/forgerange-integration.md).
+The baked script prints the facts and starts the chosen state; it is fully testable offline.
+ForgeRange supports both since forgerange #52. The script lives in the lab's **golden template**, so a
+lab with `run-facts` always uses its own template (the generator does this for you).
 
 ## CVE → ATT&CK: a draft you check
 
@@ -85,9 +84,9 @@ There is no clean, direct CVE→ATT&CK map. The documented chain is **CVE → CW
 
 ## CIP 11.0901
 
-The `pack.json` / `lab.json` schema has no CIP field yet, so the generator keeps CIP mapping in the
-recipe and writes it into `target/NOTES.md` for the instructor. Adding a `cip` field to the pack
-schema (and teaching ForgeRange to carry it) is a recommended follow-up, not done here.
+The recipe's `cip.tasks` become `cte:<task>` IDs in `pack.json` (see "Frameworks in the pack"), and
+`target/NOTES.md` lists them for the instructor to confirm. `cte:` is Pennsylvania's CIP 11.0901 task
+list, used by Dire Wolf's labs. A teacher elsewhere uses their own task list with their own short key.
 
 ## Recipe format
 
@@ -180,10 +179,12 @@ python tools/gen_lab.py recipes/CVE-2021-41773.json
 
 Writes `packs/lab/<id>/`. Re-run after editing the recipe; output is deterministic. Then:
 
-1. Fill every `FILL` pin in `target/build.sh` with a verified checksum.
+1. Fill every `FILL` pin **in the recipe** with a verified checksum and re-generate.
 2. Write the teaching prose a human still owns (`goal` / `tool` / `hint`) if the recipe left it thin.
-3. Build the golden template on a Proxmox host with internet (`bash target/build.sh --go`), test the
-   exploit from Kali, and record results in `target/NOTES.md`.
-4. Bump `version` and add a `changes` line in `pack.json`.
+3. Bump `version` and add a `changes` line in `pack.json` if the lab was already released.
+4. Run `python tools/validate.py --base origin/main` and fix everything it says.
+5. Build the golden template on a practice Proxmox host with internet (`bash target/build.sh --go`), test the
+   exploit from Kali, and record results in `target/NOTES.md`. `lab.json` names this golden template
+   (the lab's id), so it must be built on **every** practice server before ForgeRange can start the lab.
 
 License: GPL-3.0 for the tools, CC BY-SA 4.0 for the recipe content.
