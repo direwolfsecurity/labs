@@ -34,6 +34,44 @@ The generator **never invents a `sha256` or image digest.** When a pin is unknow
 sentinel `"FILL"`, and the generated `build.sh` refuses to run until every `FILL` is replaced with a
 real, verified value. Nothing vulnerable ships as "verified" unless a human (or CI) verified the pin.
 
+## Config labs (no CVE)
+
+A recipe may describe a target that is **not** about a single CVE — e.g. "one service running,
+picked at random" for CIP 502. Give it `"kind": "config"` and omit `cve`. Everything else is the same:
+the `target.build` ops bake the golden template, and the lab still carries ATT&CK / CIP frameworks.
+See `recipes/ports-roulette.json`.
+
+## Frameworks in the pack
+
+The generator fills each lab's `frameworks` array (in `pack.json`) from the recipe:
+
+- `attack:` from the recipe's `attack` list (lab-level) and each task's `attack`.
+- `cte:` from `cip.tasks` — ForgeRange loads the CIP 11.0901 task list as a custom framework and packs
+  map to it as `cte:<task>` (e.g. `cte:502`).
+- `cwe:` from the recipe's `cwe` list (e.g. `CWE-22` → `cwe:CWE-22`; ForgeRange needs the `CWE-` part).
+
+## Per-run (randomized) answers: `run-facts` + `fact`
+
+Some labs decide the right answer **when the lab starts** (a randomized service, a generated value),
+so the answer cannot be a fixed hash in a public pack. Two primitives handle this — a generalization of
+the existing per-student `flag`:
+
+- **`run-facts`** (a `setup` step): ForgeRange runs a command **on the target** at lab start and captures
+  its stdout `key=value` lines as this run's *facts*. The randomization lives in the baked script, not in
+  ForgeRange.
+  ```json
+  {"do": "run-facts", "command": "/opt/labs/pick-service.sh", "facts": ["service", "port", "secure"]}
+  ```
+- **`fact`** (a question kind, alongside `answers` / `flag`): graded against a captured fact, using the
+  same normalization as `answer_sha256` (trim, collapse spaces, case-insensitive).
+  ```json
+  {"id": "port", "ask": "Which TCP port is open?", "fact": "port", "points": 10}
+  ```
+
+The baked script prints the facts and starts the chosen state; it is fully testable offline.
+ForgeRange supports both since forgerange #52. The script lives in the lab's **golden template**, so a
+lab with `run-facts` always uses its own template (the generator does this for you).
+
 ## CVE → ATT&CK: a draft you check
 
 There is no clean, direct CVE→ATT&CK map. The documented chain is **CVE → CWE** (from NVD) **→ CAPEC
@@ -46,9 +84,9 @@ There is no clean, direct CVE→ATT&CK map. The documented chain is **CVE → CW
 
 ## CIP 11.0901
 
-The `pack.json` / `lab.json` schema has no CIP field yet, so the generator keeps CIP mapping in the
-recipe and writes it into `target/NOTES.md` for the instructor. Adding a `cip` field to the pack
-schema (and teaching ForgeRange to carry it) is a recommended follow-up, not done here.
+The recipe's `cip.tasks` become `cte:<task>` IDs in `pack.json` (see "Frameworks in the pack"), and
+`target/NOTES.md` lists them for the instructor to confirm. `cte:` is Pennsylvania's CIP 11.0901 task
+list, used by Dire Wolf's labs. A teacher elsewhere uses their own task list with their own short key.
 
 ## Recipe format
 
@@ -115,8 +153,9 @@ public repo never shows them. Use:
 - `answers`: list every spelling you accept (`"80"`, `"80/tcp"`). Compared with outside spaces
   removed, inside spaces collapsed, case-insensitive — same as `tools/hash_answer.py`.
 - `flag`: the id of a `flag` from `setup`, for per-student flags.
+- `fact`: the name of a fact from a `run-facts` setup step, for per-run (randomized) answers. See below.
 
-Exactly one of `answers` / `flag` per question. Points 1–100.
+Exactly one of `answers` / `flag` / `fact` per question. Points 1–100.
 
 ### Bake vocabulary (`target.build`)
 
@@ -140,10 +179,12 @@ python tools/gen_lab.py recipes/CVE-2021-41773.json
 
 Writes `packs/lab/<id>/`. Re-run after editing the recipe; output is deterministic. Then:
 
-1. Fill every `FILL` pin in `target/build.sh` with a verified checksum.
+1. Fill every `FILL` pin **in the recipe** with a verified checksum and re-generate.
 2. Write the teaching prose a human still owns (`goal` / `tool` / `hint`) if the recipe left it thin.
-3. Build the golden template on a Proxmox host with internet (`bash target/build.sh --go`), test the
-   exploit from Kali, and record results in `target/NOTES.md`.
-4. Bump `version` and add a `changes` line in `pack.json`.
+3. Bump `version` and add a `changes` line in `pack.json` if the lab was already released.
+4. Run `python tools/validate.py --base origin/main` and fix everything it says.
+5. Build the golden template on a practice Proxmox host with internet (`bash target/build.sh --go`), test the
+   exploit from Kali, and record results in `target/NOTES.md`. `lab.json` names this golden template
+   (the lab's id), so it must be built on **every** practice server before ForgeRange can start the lab.
 
 License: GPL-3.0 for the tools, CC BY-SA 4.0 for the recipe content.

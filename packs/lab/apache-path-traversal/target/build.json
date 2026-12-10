@@ -17,7 +17,7 @@
       "packages": [
         "build-essential",
         "wget",
-        "libpcre2-dev",
+        "libpcre3-dev",
         "libapr1-dev",
         "libaprutil1-dev",
         "libexpat1-dev"
@@ -27,11 +27,11 @@
       "op": "fetch",
       "url": "https://archive.apache.org/dist/httpd/httpd-2.4.49.tar.gz",
       "dest": "/tmp/httpd-2.4.49.tar.gz",
-      "sha256": "FILL"
+      "sha256": "345d3b9b218b1974d1cebd5ae72f6a661d83b52d839310222ff9ec94abb62205"
     },
     {
       "op": "run",
-      "shell": "cd /tmp && tar xzf httpd-2.4.49.tar.gz && cd httpd-2.4.49 && ./configure --prefix=/opt/httpd --enable-cgid --enable-cgi --enable-mpms-shared=all >/tmp/httpd-configure.log 2>&1 && make -j2 >/tmp/httpd-make.log 2>&1 && make install >/tmp/httpd-install.log 2>&1"
+      "shell": "cd /tmp && tar xzf httpd-2.4.49.tar.gz && cd httpd-2.4.49 && ./configure --prefix=/opt/httpd --enable-cgid --enable-cgi --enable-mpms-shared=all --with-apr=/usr/bin/apr-1-config --with-apr-util=/usr/bin/apu-1-config >/tmp/httpd-configure.log 2>&1 && make -j2 >/tmp/httpd-make.log 2>&1 && make install >/tmp/httpd-install.log 2>&1"
     },
     {
       "op": "run",

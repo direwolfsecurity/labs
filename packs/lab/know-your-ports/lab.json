@@ -1,0 +1,90 @@
+{
+  "objective": "A target on {network} is running exactly one network service, chosen at random when the lab started. Find the open TCP port, name the service, and say whether it protects its traffic.",
+  "intro": "You work from your Kali box ({kali_ip}). The target is running one service, but which one changes every time the lab starts, so your box this run may not match your neighbor's. Find out what it is. Only scan the target in this lab.",
+  "machines": [
+    {
+      "id": "kali",
+      "role": "attacker",
+      "template": "practice-kali"
+    },
+    {
+      "id": "target",
+      "role": "target",
+      "template": "know-your-ports"
+    }
+  ],
+  "setup": [
+    {
+      "machine": "target",
+      "do": "run-facts",
+      "command": "/opt/labs/pick-service.sh",
+      "facts": [
+        "service",
+        "port",
+        "secure"
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "id": "find-the-port",
+      "title": "Find the open port",
+      "goal": "Find which one TCP port on {target_ip} is open this run.",
+      "tool": "Use nmap with a TCP connect scan.",
+      "do": "nmap -sT {target_ip}",
+      "expect": "A table with exactly one row whose STATE is open.",
+      "hint": "Only one service is up, so only one port is open. Read the number in the PORT column.",
+      "frameworks": [
+        "attack:T1046"
+      ],
+      "questions": [
+        {
+          "id": "port",
+          "ask": "Which TCP port is open? (just the number)",
+          "fact": "port",
+          "points": 10
+        }
+      ]
+    },
+    {
+      "id": "name-the-service",
+      "title": "Name the service",
+      "goal": "Name the service running on that port, from its port number and banner.",
+      "tool": "Use nmap's version detection to read the service and its banner.",
+      "do": "nmap -sV {target_ip}",
+      "expect": "The open row now has a SERVICE (and VERSION) column naming what answers there.",
+      "hint": "The SERVICE column is nmap's name for it. Common ones: 21 ftp, 22 ssh, 23 telnet, 25 smtp, 80 http, 443 https, 3306 mysql.",
+      "frameworks": [
+        "attack:T1046"
+      ],
+      "questions": [
+        {
+          "id": "service",
+          "ask": "Which service is running on it? (one word, like ssh or ftp)",
+          "fact": "service",
+          "points": 10
+        }
+      ]
+    },
+    {
+      "id": "secure-or-clear",
+      "title": "Cleartext or encrypted?",
+      "goal": "Decide whether that service protects its traffic or sends it in the clear.",
+      "tool": "Think about what you know about the service. No command needed.",
+      "do": "(answer from what you know about the service you found)",
+      "expect": "One word: encrypted or cleartext.",
+      "hint": "SSH and HTTPS encrypt their traffic. FTP, Telnet and plain HTTP send everything, passwords included, in the clear.",
+      "frameworks": [
+        "attack:T1046"
+      ],
+      "questions": [
+        {
+          "id": "secure",
+          "ask": "Does that service protect its traffic? (answer: encrypted or cleartext)",
+          "fact": "secure",
+          "points": 10
+        }
+      ]
+    }
+  ]
+}

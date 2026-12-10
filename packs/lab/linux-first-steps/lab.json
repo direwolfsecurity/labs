@@ -1,0 +1,66 @@
+{
+  "objective": "You have a login on a Linux server on {network}. Log in from your Kali box and find out who you are, what operating system the machine runs, where your home folder is, and read the file waiting there.",
+  "intro": "You work from your Kali box ({kali_ip}). You have been given an account on the target: the user bob, password OpenSesame42! (you type it; it is not a secret to find). Open a terminal on your Kali desktop.",
+  "machines": [
+    {"id": "kali", "role": "attacker", "template": "practice-kali"},
+    {"id": "target", "role": "target", "template": "practice-target"}
+  ],
+  "setup": [
+    {"machine": "target", "do": "user", "name": "bob", "password_hash": "$6$dwlabs02$x1xwaOdQVyySMUnOmca4Nt7vA7K4X5hSwZGk2ZLSFzpxC4WlIb3gVcMXFvpOk5ySrH9QMGAtveas2E4nl88211"},
+    {"machine": "target", "do": "flag", "id": "home-flag", "path": "/home/bob/flag.txt", "owner": "bob"}
+  ],
+  "tasks": [
+    {
+      "id": "log-in",
+      "title": "Log in and check who you are",
+      "goal": "Log in to {target_ip} as bob, then confirm which user you are.",
+      "tool": "Use ssh from a Kali terminal, then the whoami command.",
+      "do": "ssh bob@{target_ip}   (answer yes the first time, then type the password)   then: whoami",
+      "expect": "After you log in, whoami prints one word: the name of the account you are using.",
+      "hint": "whoami answers with the login name of whoever is running the shell right now.",
+      "frameworks": ["attack:T1078", "attack:T1033"],
+      "questions": [
+        {"id": "whoami", "ask": "What user are you logged in as?", "answer_sha256": ["81b637d8fcd2c6da6359e6963113a1170de795e4b725b84d1e0b4cfd9ec58ce9"], "points": 5}
+      ]
+    },
+    {
+      "id": "name-the-os",
+      "title": "Name the operating system",
+      "goal": "Find out which Linux distribution the target runs.",
+      "tool": "Read the file /etc/os-release, which every modern Linux keeps.",
+      "do": "cat /etc/os-release",
+      "expect": "Several lines of NAME=value. The NAME and PRETTY_NAME lines say which distribution this is.",
+      "hint": "Look at the NAME line. The distribution's name is one word, like Debian, Fedora or Ubuntu.",
+      "frameworks": ["attack:T1082"],
+      "questions": [
+        {"id": "distro", "ask": "Which Linux distribution is this? (one word)", "answer_sha256": ["7804a56a5c7636cc05814736f44139e32920810d3bd51aa099a5df932e754ce9"], "points": 10}
+      ]
+    },
+    {
+      "id": "find-your-home",
+      "title": "Find your home folder",
+      "goal": "Find bob's home folder as it is written in the user account list.",
+      "tool": "Read /etc/passwd, the file that lists every local account.",
+      "do": "grep bob /etc/passwd",
+      "expect": "One line for bob with colon-separated fields. The second to last field is bob's home folder.",
+      "hint": "Each /etc/passwd line is name:x:uid:gid:comment:home:shell . Count to the field just before the shell to find the home folder.",
+      "frameworks": ["attack:T1087.001"],
+      "questions": [
+        {"id": "home", "ask": "What is bob's home folder? (the full path, like /home/name)", "answer_sha256": ["ffb0a9ec888277c655a4c7c4d60a3e596540c51f45849040ae07e62aedeba518"], "points": 10}
+      ]
+    },
+    {
+      "id": "read-the-flag",
+      "title": "Read the file in your home folder",
+      "goal": "List the files in your home folder and read flag.txt.",
+      "tool": "Use ls to see the files, then cat to read the flag.",
+      "do": "cd ~ && ls   then: cat flag.txt",
+      "expect": "A line that looks like DW{{...}}: that is your flag.",
+      "hint": "~ is a short way to write your own home folder. ls shows what is in it.",
+      "frameworks": ["attack:T1083"],
+      "questions": [
+        {"id": "flag", "ask": "What is in flag.txt?", "flag": "home-flag", "points": 15}
+      ]
+    }
+  ]
+}

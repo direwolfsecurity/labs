@@ -7,7 +7,7 @@
 #
 #   bash build.sh                 test mode: shows what it would do, changes nothing
 #   bash build.sh --go            clone practice-target, make it vulnerable, turn it into a template
-#   bash build.sh --go --id 9101  use VM id 9101 for the golden template (default below)
+#   bash build.sh --go --id 9101  use VM id 9101 for the golden template (default: the next free id)
 #
 # FAIL-CLOSED: every download has a pinned sha256. While any pin is "FILL" this script refuses to run.
 # Fill the real, verified checksums in the recipe and re-generate, or edit the recipe's sha256 fields.
@@ -16,7 +16,7 @@
 
 set -euo pipefail
 
-GO=0; NEW_ID=9101; STORAGE="local-lvm"; POOL="practice"; BASE_NAME="practice-target"
+GO=0; NEW_ID=""; STORAGE="local-lvm"; POOL="practice"; BASE_NAME="practice-target"
 WORK="/var/lib/vz/lab-build/apache-path-traversal"
 
 while [[ $# -gt 0 ]]; do
@@ -65,19 +65,22 @@ command -v qm >/dev/null || die "This is not a Proxmox host (no qm)."
 command -v virt-customize >/dev/null || die "Install libguestfs-tools (virt-customize)."
 BASE_ID="$(qm list | awk -v n="$BASE_NAME" '$2==n {print $1; exit}')"
 [[ -n "${BASE_ID:-}" ]] || die "No template named $BASE_NAME. Run range build-templates.sh first."
+[[ -z "$(qm list | awk -v n="apache-path-traversal" '$2==n {print $1; exit}')" ]] \
+    || die "A VM or template named apache-path-traversal already exists. Remove it first to rebuild."
+[[ -n "$NEW_ID" ]] || NEW_ID="$(pvesh get /cluster/nextid)"
 ! qm status "$NEW_ID" >/dev/null 2>&1 || die "VM id $NEW_ID is already used. Pick another with --id."
 
 # ---- downloads (pinned, fail-closed) ----
 say "Downloads"
-verify_pin 'FILL' 'https://archive.apache.org/dist/httpd/httpd-2.4.49.tar.gz'
-download 'https://archive.apache.org/dist/httpd/httpd-2.4.49.tar.gz' "$WORK/httpd-2.4.49.tar.gz" 'FILL'
+verify_pin '345d3b9b218b1974d1cebd5ae72f6a661d83b52d839310222ff9ec94abb62205' 'https://archive.apache.org/dist/httpd/httpd-2.4.49.tar.gz'
+download 'https://archive.apache.org/dist/httpd/httpd-2.4.49.tar.gz' "$WORK/httpd-2.4.49.tar.gz" '345d3b9b218b1974d1cebd5ae72f6a661d83b52d839310222ff9ec94abb62205'
 
 # ---- clone the base template and make it vulnerable ----
 say "Clone $BASE_NAME (id $BASE_ID) to id $NEW_ID, then customize its disk"
 run qm clone "$BASE_ID" "$NEW_ID" --name "apache-path-traversal" --full 1 --pool "$POOL"
 DISK=""
 if (( GO )); then
-    VOLID="$(qm config "$NEW_ID" | awk -F'[: ,]' '/^scsi0:/ {print $2":"$3; exit}')"
+    VOLID="$(qm config "$NEW_ID" | awk -F': ' '/^scsi0:/ {split($2,a,","); print a[1]; exit}')"
     DISK="$(pvesm path "$VOLID")"
     [[ -n "$DISK" ]] || die "Could not resolve the clone's disk path (scsi0)."
     ok "disk: $DISK"
@@ -85,9 +88,9 @@ fi
 
 say "Apply the recipe to the disk (virt-customize, in order)"
 run virt-customize -a "${DISK:-/path/to/clone-disk}" \
-    --install 'build-essential,wget,libpcre2-dev,libapr1-dev,libaprutil1-dev,libexpat1-dev' \
+    --install 'build-essential,wget,libpcre3-dev,libapr1-dev,libaprutil1-dev,libexpat1-dev' \
     --upload "$WORK/httpd-2.4.49.tar.gz:/tmp/httpd-2.4.49.tar.gz" \
-    --run-command 'cd /tmp && tar xzf httpd-2.4.49.tar.gz && cd httpd-2.4.49 && ./configure --prefix=/opt/httpd --enable-cgid --enable-cgi --enable-mpms-shared=all >/tmp/httpd-configure.log 2>&1 && make -j2 >/tmp/httpd-make.log 2>&1 && make install >/tmp/httpd-install.log 2>&1' \
+    --run-command 'cd /tmp && tar xzf httpd-2.4.49.tar.gz && cd httpd-2.4.49 && ./configure --prefix=/opt/httpd --enable-cgid --enable-cgi --enable-mpms-shared=all --with-apr=/usr/bin/apr-1-config --with-apr-util=/usr/bin/apu-1-config >/tmp/httpd-configure.log 2>&1 && make -j2 >/tmp/httpd-make.log 2>&1 && make install >/tmp/httpd-install.log 2>&1' \
     --run-command 'mkdir -p /opt/httpd/cgi-bin /opt/httpd/htdocs /opt/httpd/logs && echo '\''It works.'\'' > /opt/httpd/htdocs/index.html && id www-data >/dev/null 2>&1 || useradd -r -s /usr/sbin/nologin www-data' \
     --write '/opt/httpd/conf/httpd.conf:ServerRoot "/opt/httpd"
 Listen 80

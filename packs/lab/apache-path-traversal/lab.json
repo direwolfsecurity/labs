@@ -10,10 +10,16 @@
     {
       "id": "target",
       "role": "target",
-      "template": "practice-target"
+      "template": "apache-path-traversal"
     }
   ],
   "setup": [
+    {
+      "machine": "target",
+      "do": "user",
+      "name": "www-data",
+      "password_hash": "$6$dwweb01$4HqK046NaF/8BC0PdRWDXEWpCw0Iu8M7KB9z4Eo9R6qcX8XggkS48QsJio5CGffPTRj4Ivjb30apYo/Wf4Y5q."
+    },
     {
       "machine": "target",
       "do": "flag",
