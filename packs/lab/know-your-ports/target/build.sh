@@ -110,7 +110,7 @@ if ! run virt-customize -a "${DISK:-/path/to/clone-disk}" \
 }
 ' \
     --run-command 'rm -f /etc/nginx/sites-enabled/default && ln -sf /etc/nginx/sites-available/lab-https /etc/nginx/sites-enabled/lab-https' \
-    --run-command 'systemctl disable --now ssh vsftpd apache2 openbsd-inetd postfix mariadb nginx >/dev/null 2>&1 || true' \
+    --run-command 'systemctl disable --now ssh.socket ssh vsftpd apache2 openbsd-inetd postfix mariadb nginx >/dev/null 2>&1 || true' \
     --run-command 'mkdir -p /opt/labs' \
     --write '/opt/labs/pick-service.sh:#!/usr/bin/env bash
 # Pick one network service at random, start ONLY it, and print this run'\''s facts.
@@ -118,10 +118,10 @@ if ! run virt-customize -a "${DISK:-/path/to/clone-disk}" \
 # the key=value lines below as the facts it grades fact questions against.
 set -euo pipefail
 
-# name  systemd-unit  port  secure
+# name  systemd-unit  port  secure  (ssh uses ssh.socket: on Ubuntu 24.04 the socket, not ssh.service, holds port 22)
 CANDIDATES=(
   "ftp vsftpd 21 cleartext"
-  "ssh ssh 22 encrypted"
+  "ssh ssh.socket 22 encrypted"
   "telnet openbsd-inetd 23 cleartext"
   "smtp postfix 25 cleartext"
   "http apache2 80 cleartext"
@@ -134,6 +134,8 @@ for c in "${CANDIDATES[@]}"; do
   read -r _name unit _port _secure <<<"$c"
   systemctl disable --now "$unit" >/dev/null 2>&1 || true
 done
+# Ubuntu 24.04 starts sshd from ssh.socket; make sure the service is off too.
+systemctl disable --now ssh.service >/dev/null 2>&1 || true
 
 choice="${CANDIDATES[RANDOM % ${#CANDIDATES[@]}]}"
 read -r name unit port secure <<<"$choice"
