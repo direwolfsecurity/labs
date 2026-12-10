@@ -4,8 +4,8 @@
   "type": "lab",
   "title": "Find the service",
   "summary": "Your first recon lab. Check a target is up, find the port it listens on, and name the software behind it, using ping and nmap from your own Kali box.",
-  "version": "1.0.0",
-  "released": "2026-12-05",
+  "version": "1.0.1",
+  "released": "2026-12-10",
   "level": "intro",
   "minutes": 30,
   "frameworks": [
@@ -27,6 +27,11 @@
   "publisher": "Dire Wolf Security",
   "license": "CC-BY-SA-4.0",
   "changes": [
+    {
+      "version": "1.0.1",
+      "date": "2026-12-10",
+      "notes": "Adds CTE task IDs."
+    },
     {
       "version": "1.0.0",
       "date": "2026-12-05",

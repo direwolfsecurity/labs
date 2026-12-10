@@ -1,12 +1,12 @@
 {
   "objective": "You have a login on a Linux server on {network}. Log in from your Kali box and find out who you are, what operating system the machine runs, where your home folder is, and read the file waiting there.",
-  "intro": "You work from your Kali box ({kali_ip}). You have been given an account on the target: the user bob, password LancasterCTC1! (you type it; it is not a secret to find). Open a terminal on your Kali desktop.",
+  "intro": "You work from your Kali box ({kali_ip}). You have been given an account on the target: the user bob, password OpenSesame42! (you type it; it is not a secret to find). Open a terminal on your Kali desktop.",
   "machines": [
     {"id": "kali", "role": "attacker", "template": "practice-kali"},
     {"id": "target", "role": "target", "template": "practice-target"}
   ],
   "setup": [
-    {"machine": "target", "do": "user", "name": "bob", "password_hash": "$6$dwlabs02$oaWCoEiENBELIX7itcfzY1Y/M8hFrakbdeD5GhkVDmrlyQFEeX5nGt0IuOVBFtrYhhm3hP.BtYaCOifjWa36i0"},
+    {"machine": "target", "do": "user", "name": "bob", "password_hash": "$6$dwlabs02$x1xwaOdQVyySMUnOmca4Nt7vA7K4X5hSwZGk2ZLSFzpxC4WlIb3gVcMXFvpOk5ySrH9QMGAtveas2E4nl88211"},
     {"machine": "target", "do": "flag", "id": "home-flag", "path": "/home/bob/flag.txt", "owner": "bob"}
   ],
   "tasks": [

@@ -4,8 +4,8 @@
   "type": "lab",
   "title": "Pop the box: a weak SSH password",
   "summary": "A user on the target picked a password from a famous leaked list. Find the way in, guess the password with hydra and rockyou.txt, log in and read the flag.",
-  "version": "1.0.0",
-  "released": "2026-12-05",
+  "version": "1.0.1",
+  "released": "2026-12-10",
   "level": "intro",
   "minutes": 45,
   "frameworks": [
@@ -31,6 +31,11 @@
   "publisher": "Dire Wolf Security",
   "license": "CC-BY-SA-4.0",
   "changes": [
+    {
+      "version": "1.0.1",
+      "date": "2026-12-10",
+      "notes": "Adds CTE task IDs."
+    },
     {
       "version": "1.0.0",
       "date": "2026-12-05",

@@ -79,7 +79,7 @@ def build_pack(recipe: dict, existing: dict | None) -> dict:
     # custom framework, mapped as cte:ID) + CWE ids (cwe:NN).
     frameworks = list(recipe.get("attack", []))
     frameworks += [f"cte:{t}" for t in recipe.get("cip", {}).get("tasks", [])]
-    frameworks += [f"cwe:{str(c).upper().replace('CWE-', '')}" for c in recipe.get("cwe", [])]
+    frameworks += [f"cwe:CWE-{str(c).upper().replace('CWE-', '')}" for c in recipe.get("cwe", [])]  # ForgeRange wants cwe:CWE-22
     return {
         "schema": 1,
         "id": recipe["id"],
@@ -125,7 +125,9 @@ def build_questions(task: dict, where: str) -> list[dict]:
 
 def build_lab(recipe: dict, drafts: list[dict]) -> dict:
     require(recipe, "objective", "intro", "tasks")
-    machines = [KALI, {"id": "target", "role": "target", "template": recipe["target"]["template"]}]
+    # The lab runs on the GOLDEN template that target/build.sh makes (named after the lab),
+    # not on the base template it clones: only the golden one has the vulnerable software.
+    machines = [KALI, {"id": "target", "role": "target", "template": recipe["id"]}]
 
     setup = []
     for entry in recipe.get("setup", []):
@@ -249,7 +251,7 @@ BAKE_TEMPLATE = r"""#!/usr/bin/env bash
 #
 #   bash build.sh                 test mode: shows what it would do, changes nothing
 #   bash build.sh --go            clone {base_template}, make it vulnerable, turn it into a template
-#   bash build.sh --go --id 9101  use VM id 9101 for the golden template (default below)
+#   bash build.sh --go --id 9101  use VM id 9101 for the golden template (default: the next free id)
 #
 # FAIL-CLOSED: every download has a pinned sha256. While any pin is "FILL" this script refuses to run.
 # Fill the real, verified checksums in the recipe and re-generate, or edit the recipe's sha256 fields.
@@ -258,7 +260,7 @@ BAKE_TEMPLATE = r"""#!/usr/bin/env bash
 
 set -euo pipefail
 
-GO=0; NEW_ID=9101; STORAGE="local-lvm"; POOL="practice"; BASE_NAME="{base_template}"
+GO=0; NEW_ID=""; STORAGE="local-lvm"; POOL="practice"; BASE_NAME="{base_template}"
 WORK="/var/lib/vz/lab-build/{lab_id}"
 
 while [[ $# -gt 0 ]]; do
@@ -307,6 +309,9 @@ command -v qm >/dev/null || die "This is not a Proxmox host (no qm)."
 command -v virt-customize >/dev/null || die "Install libguestfs-tools (virt-customize)."
 BASE_ID="$(qm list | awk -v n="$BASE_NAME" '$2==n {{print $1; exit}}')"
 [[ -n "${{BASE_ID:-}}" ]] || die "No template named $BASE_NAME. Run range build-templates.sh first."
+[[ -z "$(qm list | awk -v n="{lab_id}" '$2==n {{print $1; exit}}')" ]] \
+    || die "A VM or template named {lab_id} already exists. Remove it first to rebuild."
+[[ -n "$NEW_ID" ]] || NEW_ID="$(pvesh get /cluster/nextid)"
 ! qm status "$NEW_ID" >/dev/null 2>&1 || die "VM id $NEW_ID is already used. Pick another with --id."
 
 # ---- downloads (pinned, fail-closed) ----

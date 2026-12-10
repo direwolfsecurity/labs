@@ -10,7 +10,7 @@
     {
       "id": "target",
       "role": "target",
-      "template": "practice-target"
+      "template": "apache-path-traversal"
     }
   ],
   "setup": [

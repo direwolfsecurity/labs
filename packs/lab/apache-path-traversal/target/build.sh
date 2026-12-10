@@ -7,7 +7,7 @@
 #
 #   bash build.sh                 test mode: shows what it would do, changes nothing
 #   bash build.sh --go            clone practice-target, make it vulnerable, turn it into a template
-#   bash build.sh --go --id 9101  use VM id 9101 for the golden template (default below)
+#   bash build.sh --go --id 9101  use VM id 9101 for the golden template (default: the next free id)
 #
 # FAIL-CLOSED: every download has a pinned sha256. While any pin is "FILL" this script refuses to run.
 # Fill the real, verified checksums in the recipe and re-generate, or edit the recipe's sha256 fields.
@@ -16,7 +16,7 @@
 
 set -euo pipefail
 
-GO=0; NEW_ID=9101; STORAGE="local-lvm"; POOL="practice"; BASE_NAME="practice-target"
+GO=0; NEW_ID=""; STORAGE="local-lvm"; POOL="practice"; BASE_NAME="practice-target"
 WORK="/var/lib/vz/lab-build/apache-path-traversal"
 
 while [[ $# -gt 0 ]]; do
@@ -65,6 +65,9 @@ command -v qm >/dev/null || die "This is not a Proxmox host (no qm)."
 command -v virt-customize >/dev/null || die "Install libguestfs-tools (virt-customize)."
 BASE_ID="$(qm list | awk -v n="$BASE_NAME" '$2==n {print $1; exit}')"
 [[ -n "${BASE_ID:-}" ]] || die "No template named $BASE_NAME. Run range build-templates.sh first."
+[[ -z "$(qm list | awk -v n="apache-path-traversal" '$2==n {print $1; exit}')" ]] \
+    || die "A VM or template named apache-path-traversal already exists. Remove it first to rebuild."
+[[ -n "$NEW_ID" ]] || NEW_ID="$(pvesh get /cluster/nextid)"
 ! qm status "$NEW_ID" >/dev/null 2>&1 || die "VM id $NEW_ID is already used. Pick another with --id."
 
 # ---- downloads (pinned, fail-closed) ----
