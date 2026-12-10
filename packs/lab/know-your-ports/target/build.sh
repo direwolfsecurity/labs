@@ -85,8 +85,18 @@ if (( GO )); then
     ok "disk: $DISK"
 fi
 
+# If a step fails, show the end of every /tmp/*.log the steps wrote inside the disk
+# (configure, make ...), so the real error is on screen. The clone is kept for a closer look.
+show_guest_logs() {
+    local log
+    for log in $(virt-ls -a "$DISK" /tmp 2>/dev/null | grep '\.log$'); do
+        printf '\n----- last 40 lines of /tmp/%s (inside the clone) -----\n' "$log"
+        virt-cat -a "$DISK" "/tmp/$log" 2>/dev/null | tail -40
+    done
+}
+
 say "Apply the recipe to the disk (virt-customize, in order)"
-run virt-customize -a "${DISK:-/path/to/clone-disk}" \
+if ! run virt-customize -a "${DISK:-/path/to/clone-disk}" \
     --run-command 'echo '\''postfix postfix/main_mailer_type select Internet Site'\'' | debconf-set-selections && echo '\''postfix postfix/mailname string lab.local'\'' | debconf-set-selections' \
     --install 'openssh-server,vsftpd,apache2,inetutils-telnetd,openbsd-inetd,postfix,mariadb-server,nginx,openssl' \
     --run-command 'postconf -e '\''inet_interfaces = all'\'' && postconf -e '\''mydestination = localhost'\''' \
@@ -135,7 +145,10 @@ printf '\''secure=%s\n'\'' "$secure"
 ' \
     --run-command 'chmod +x /opt/labs/pick-service.sh' \
     --run-command 'systemctl enable qemu-guest-agent || true' \
-    --truncate /etc/machine-id
+    --truncate /etc/machine-id; then
+    show_guest_logs
+    die "A recipe step failed (logs above). VM $NEW_ID is kept so you can look; remove it with: qm destroy $NEW_ID --purge"
+fi
 
 say "Turn the customized clone into a golden template"
 run qm template "$NEW_ID"

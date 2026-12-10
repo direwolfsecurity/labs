@@ -86,8 +86,18 @@ if (( GO )); then
     ok "disk: $DISK"
 fi
 
+# If a step fails, show the end of every /tmp/*.log the steps wrote inside the disk
+# (configure, make ...), so the real error is on screen. The clone is kept for a closer look.
+show_guest_logs() {
+    local log
+    for log in $(virt-ls -a "$DISK" /tmp 2>/dev/null | grep '\.log$'); do
+        printf '\n----- last 40 lines of /tmp/%s (inside the clone) -----\n' "$log"
+        virt-cat -a "$DISK" "/tmp/$log" 2>/dev/null | tail -40
+    done
+}
+
 say "Apply the recipe to the disk (virt-customize, in order)"
-run virt-customize -a "${DISK:-/path/to/clone-disk}" \
+if ! run virt-customize -a "${DISK:-/path/to/clone-disk}" \
     --install 'build-essential,wget,libpcre3-dev,libapr1-dev,libaprutil1-dev,libexpat1-dev' \
     --upload "$WORK/httpd-2.4.49.tar.gz:/tmp/httpd-2.4.49.tar.gz" \
     --run-command 'cd /tmp && tar xzf httpd-2.4.49.tar.gz && cd httpd-2.4.49 && ./configure --prefix=/opt/httpd --enable-cgid --enable-cgi --enable-mpms-shared=all --with-apr=/usr/bin/apr-1-config --with-apr-util=/usr/bin/apu-1-config >/tmp/httpd-configure.log 2>&1 && make -j2 >/tmp/httpd-make.log 2>&1 && make install >/tmp/httpd-install.log 2>&1' \
@@ -137,7 +147,10 @@ WantedBy=multi-user.target
 ' \
     --run-command 'systemctl enable httpd' \
     --run-command 'systemctl enable qemu-guest-agent || true' \
-    --truncate /etc/machine-id
+    --truncate /etc/machine-id; then
+    show_guest_logs
+    die "A recipe step failed (logs above). VM $NEW_ID is kept so you can look; remove it with: qm destroy $NEW_ID --purge"
+fi
 
 say "Turn the customized clone into a golden template"
 run qm template "$NEW_ID"
