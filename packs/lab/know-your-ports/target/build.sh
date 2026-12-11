@@ -7,7 +7,10 @@
 #
 #   bash build.sh                 test mode: shows what it would do, changes nothing
 #   bash build.sh --go            clone practice-target, make it vulnerable, turn it into a template
-#   bash build.sh --go --id 9101  use VM id 9101 for the golden template (default: the next free id)
+#   bash build.sh --go --id 9101  use VM id 9101 for the golden template (default: the first free id from 9100)
+#
+# Build it on ONE practice server. ForgeRange backs it up to the backup server and copies it to the
+# other practice servers (Admin > Proxmox > Lab templates). Lab templates use VM ids 9100-9999.
 #
 # FAIL-CLOSED: every download has a pinned sha256. While any pin is "FILL" this script refuses to run.
 # Fill the real, verified checksums in the recipe and re-generate, or edit the recipe's sha256 fields.
@@ -24,7 +27,7 @@ while [[ $# -gt 0 ]]; do
         --go)      GO=1 ;;
         --id)      NEW_ID="${2:-}"; shift ;;
         --storage) STORAGE="${2:-}"; shift ;;
-        -h|--help) sed -n '2,19p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,18p' "$0"; exit 0 ;;
         *) echo "Unknown option: $1 (try --help)"; exit 1 ;;
     esac
     shift
@@ -67,7 +70,13 @@ BASE_ID="$(qm list | awk -v n="$BASE_NAME" '$2==n {print $1; exit}')"
 [[ -n "${BASE_ID:-}" ]] || die "No template named $BASE_NAME. Run range build-templates.sh first."
 [[ -z "$(qm list | awk -v n="know-your-ports" '$2==n {print $1; exit}')" ]] \
     || die "A VM or template named know-your-ports already exists. Remove it first to rebuild."
-[[ -n "$NEW_ID" ]] || NEW_ID="$(pvesh get /cluster/nextid)"
+# Lab templates live at 9100-9999, so ForgeRange can give them the same number on every server.
+if [[ -z "$NEW_ID" ]]; then
+    for n in $(seq 9100 9999); do
+        if ! qm status "$n" >/dev/null 2>&1; then NEW_ID="$n"; break; fi
+    done
+    [[ -n "$NEW_ID" ]] || die "No free VM id between 9100 and 9999. Pick one with --id."
+fi
 ! qm status "$NEW_ID" >/dev/null 2>&1 || die "VM id $NEW_ID is already used. Pick another with --id."
 
 # ---- downloads (pinned, fail-closed) ----
