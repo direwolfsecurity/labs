@@ -10,7 +10,7 @@
     }
   ],
   "strategy": "source-build",
-  "notes": "Apache 2.4.49 is not in the Ubuntu repos, so the bake compiles it from the pinned upstream source. The <Directory /> Require all granted plus a cgi ScriptAlias is the documented vulnerable configuration. Build host needs internet; the finished golden template does not.",
+  "notes": "Apache 2.4.49 is not in the Ubuntu repos, so the bake compiles it from the pinned upstream source. The <Directory /> Require all granted plus a plain Alias (/icons/) for file-read and a ScriptAlias (/cgi-bin/) for RCE is the documented vulnerable configuration. Build host needs internet; the finished golden template does not.",
   "build": [
     {
       "op": "apt-install",
@@ -35,12 +35,12 @@
     },
     {
       "op": "run",
-      "shell": "mkdir -p /opt/httpd/cgi-bin /opt/httpd/htdocs /opt/httpd/logs && echo 'It works.' > /opt/httpd/htdocs/index.html && id www-data >/dev/null 2>&1 || useradd -r -s /usr/sbin/nologin www-data"
+      "shell": "mkdir -p /opt/httpd/cgi-bin /opt/httpd/htdocs /opt/httpd/icons /opt/httpd/logs && echo 'It works.' > /opt/httpd/htdocs/index.html && id www-data >/dev/null 2>&1 || useradd -r -s /usr/sbin/nologin www-data"
     },
     {
       "op": "write-file",
       "path": "/opt/httpd/conf/httpd.conf",
-      "content": "ServerRoot \"/opt/httpd\"\nListen 80\nLoadModule mpm_event_module modules/mod_mpm_event.so\nLoadModule authz_core_module modules/mod_authz_core.so\nLoadModule unixd_module modules/mod_unixd.so\nLoadModule mime_module modules/mod_mime.so\nLoadModule log_config_module modules/mod_log_config.so\nLoadModule dir_module modules/mod_dir.so\nLoadModule alias_module modules/mod_alias.so\nLoadModule cgid_module modules/mod_cgid.so\nUser www-data\nGroup www-data\nServerName localhost\nPidFile \"/opt/httpd/logs/httpd.pid\"\nTypesConfig conf/mime.types\nDocumentRoot \"/opt/httpd/htdocs\"\n<Directory \"/opt/httpd/htdocs\">\n    Require all granted\n</Directory>\n<Directory />\n    AllowOverride none\n    Require all granted\n</Directory>\nScriptAlias /cgi-bin/ \"/opt/httpd/cgi-bin/\"\n<Directory \"/opt/httpd/cgi-bin\">\n    AllowOverride None\n    Options None\n    Require all granted\n</Directory>\n"
+      "content": "ServerRoot \"/opt/httpd\"\nListen 80\nLoadModule mpm_event_module modules/mod_mpm_event.so\nLoadModule authz_core_module modules/mod_authz_core.so\nLoadModule unixd_module modules/mod_unixd.so\nLoadModule mime_module modules/mod_mime.so\nLoadModule log_config_module modules/mod_log_config.so\nLoadModule dir_module modules/mod_dir.so\nLoadModule alias_module modules/mod_alias.so\nLoadModule cgid_module modules/mod_cgid.so\nUser www-data\nGroup www-data\nServerName localhost\nPidFile \"/opt/httpd/logs/httpd.pid\"\nTypesConfig conf/mime.types\nDocumentRoot \"/opt/httpd/htdocs\"\n<Directory \"/opt/httpd/htdocs\">\n    Require all granted\n</Directory>\n<Directory />\n    AllowOverride none\n    Require all granted\n</Directory>\nAlias /icons/ \"/opt/httpd/icons/\"\n<Directory \"/opt/httpd/icons\">\n    Require all granted\n</Directory>\nScriptAlias /cgi-bin/ \"/opt/httpd/cgi-bin/\"\n<Directory \"/opt/httpd/cgi-bin\">\n    AllowOverride None\n    Options None\n    Require all granted\n</Directory>\n"
     },
     {
       "op": "write-file",
