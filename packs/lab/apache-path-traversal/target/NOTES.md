@@ -28,4 +28,13 @@ Cluster `11.0901`. Covers: scan and enumerate a host, identify a service version
 - [ ] Confirm the compile/service fits the target's RAM/CPU (this recipe compiles in the libguestfs appliance — watch for slow or out-of-memory builds).
 - [ ] Record the real result in `pack.json` credits / `changes`.
 
+### Hand-run check (via `target/build-manual.sh`)
+
+- [x] `build-manual.sh` applied to a fresh Ubuntu VM and Apache 2.4.49 came up on port 80.
+- [x] From Kali, the `walk-out` task returned `/etc/passwd` via `/icons/.%2e/.%2e/.%2e/.%2e/etc/passwd`.
+- [ ] From Kali, the `run-a-command` task returned the flag via `/cgi-bin/.%2e/.%2e/.%2e/.%2e/bin/sh`.
+
+The hand-run path is a shortcut to catch recipe bugs early; it does not stand in for the Proxmox
+golden-template build above.
+
 _Build scripts here are AI-assisted and reviewed; mark them tested only after a real hardware run._
