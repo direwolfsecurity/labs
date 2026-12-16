@@ -81,9 +81,9 @@
       "title": "Walk out of the web root",
       "goal": "Use the path traversal bug to read /etc/passwd, a file that lives outside the web root.",
       "tool": "Use curl with --path-as-is so it does not tidy up the ../ in the path.",
-      "do": "curl -s --path-as-is \"http://{target_ip}/cgi-bin/.%2e/.%2e/.%2e/.%2e/etc/passwd\"",
+      "do": "curl -s --path-as-is \"http://{target_ip}/icons/.%2e/.%2e/.%2e/.%2e/etc/passwd\"",
       "expect": "The contents of /etc/passwd: many lines of name:x:number:number:...:/path/to/shell .",
-      "hint": "Each line of /etc/passwd ends with that account's login shell. Find the line that starts with root: and read its last field.",
+      "hint": "The /icons/ path is a plain alias, so files it resolves to are read, not executed. Each line of /etc/passwd ends with that account's login shell. Find the line that starts with root: and read its last field.",
       "frameworks": [
         "attack:T1190"
       ],

@@ -110,7 +110,7 @@ if ! run virt-customize -a "${DISK:-/path/to/clone-disk}" \
     --install 'build-essential,wget,libpcre3-dev,libapr1-dev,libaprutil1-dev,libexpat1-dev' \
     --upload "$WORK/httpd-2.4.49.tar.gz:/tmp/httpd-2.4.49.tar.gz" \
     --run-command 'cd /tmp && tar xzf httpd-2.4.49.tar.gz && cd httpd-2.4.49 && ./configure --prefix=/opt/httpd --enable-cgid --enable-cgi --enable-mpms-shared=all --with-apr=/usr/bin/apr-1-config --with-apr-util=/usr/bin/apu-1-config >/tmp/httpd-configure.log 2>&1 && make -j2 >/tmp/httpd-make.log 2>&1 && make install >/tmp/httpd-install.log 2>&1' \
-    --run-command 'mkdir -p /opt/httpd/cgi-bin /opt/httpd/htdocs /opt/httpd/logs && echo '\''It works.'\'' > /opt/httpd/htdocs/index.html && id www-data >/dev/null 2>&1 || useradd -r -s /usr/sbin/nologin www-data' \
+    --run-command 'mkdir -p /opt/httpd/cgi-bin /opt/httpd/htdocs /opt/httpd/icons /opt/httpd/logs && echo '\''It works.'\'' > /opt/httpd/htdocs/index.html && id www-data >/dev/null 2>&1 || useradd -r -s /usr/sbin/nologin www-data' \
     --write '/opt/httpd/conf/httpd.conf:ServerRoot "/opt/httpd"
 Listen 80
 LoadModule mpm_event_module modules/mod_mpm_event.so
@@ -132,6 +132,10 @@ DocumentRoot "/opt/httpd/htdocs"
 </Directory>
 <Directory />
     AllowOverride none
+    Require all granted
+</Directory>
+Alias /icons/ "/opt/httpd/icons/"
+<Directory "/opt/httpd/icons">
     Require all granted
 </Directory>
 ScriptAlias /cgi-bin/ "/opt/httpd/cgi-bin/"

