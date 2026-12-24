@@ -32,10 +32,12 @@ also stand in for a red cell play on the ladder (the ladder's `red-side.md` says
 
 ## Two kinds of level
 
-- **Instruction level (Dreyfus, 1 to 5)** is ForgeRange's: the same lab with less help at each step up. Every
-  lab gets this for free from its `goal / tool / do / expect / hint` parts (see [LAB-PACKS.md](../LAB-PACKS.md)).
-- **Target hardening** is the target's own setting: `open`, `filtered`, `hardened`, `patched`. These are
+- **Student level (Dreyfus: Novice, Competent, Expert)** is ForgeRange's: the same lab with less help at each step
+  up. Every lab gets this for free from its `goal / tool / do / expect / hint` parts. A lab with an `environment`
+  entry also gets a moved port, then a firewall and other machines (see [LAB-PACKS.md](../LAB-PACKS.md)).
+- **Target hardening** is the target's own setting: `open`, `hardened`, `patched`. These are
   **separate lab packs** for now (decided 2026-12-17), for example `cityweb-sqli-open` and `cityweb-sqli-patched`.
+  There is no `filtered` pack: the Expert level puts a firewall in front of any lab (decided 2026-12-24).
   Don't call them easy, medium and hard: that clashes with the Dreyfus names.
 
 ## What every module ships

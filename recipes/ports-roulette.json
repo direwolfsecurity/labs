@@ -2,7 +2,7 @@
   "id": "know-your-ports",
   "kind": "config",
   "title": "Know your ports (service roulette)",
-  "summary": "The target runs exactly one network service, picked at random each time the lab starts. Scan it, name the service from its port and banner, and say whether it protects its traffic. Everyone gets the same questions on a different service.",
+  "summary": "The target runs exactly one network service, picked at random each time the lab starts. Scan it, name the service from what it says about itself, and say whether it protects its traffic. Everyone gets the same questions on a different service.",
   "level": "intro",
   "minutes": 30,
   "tags": ["ports", "services", "nmap", "recon", "ftp", "telnet", "ssh", "http", "https", "smtp", "mysql"],
@@ -46,6 +46,8 @@
     {"do": "run-facts", "command": "/opt/labs/pick-service.sh", "facts": ["service", "port", "secure"]}
   ],
 
+  "environment": {"machine": "target", "port": "port"},
+
   "tasks": [
     {
       "id": "find-the-port",
@@ -63,11 +65,11 @@
     {
       "id": "name-the-service",
       "title": "Name the service",
-      "goal": "Name the service running on that port, from its port number and banner.",
+      "goal": "Name the service running on that port, from what it says about itself.",
       "tool": "Use nmap's version detection to read the service and its banner.",
       "do": "nmap -sV {target_ip}",
       "expect": "The open row now has a SERVICE (and VERSION) column naming what answers there.",
-      "hint": "The SERVICE column is nmap's name for it. Common ones: 21 ftp, 22 ssh, 23 telnet, 25 smtp, 80 http, 443 https, 3306 mysql.",
+      "hint": "-sV talks to the service, so SERVICE is no longer a guess from the port number. It is one of ftp, ssh, telnet, smtp, http, https or mysql. nmap shows https as ssl/http.",
       "attack": ["attack:T1046"],
       "questions": [
         {"id": "service", "ask": "Which service is running on it? (one word, like ssh or ftp)", "fact": "service", "points": 10}

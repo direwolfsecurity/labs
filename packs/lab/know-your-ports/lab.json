@@ -25,6 +25,10 @@
       ]
     }
   ],
+  "environment": {
+    "machine": "target",
+    "port": "port"
+  },
   "tasks": [
     {
       "id": "find-the-port",
@@ -49,11 +53,11 @@
     {
       "id": "name-the-service",
       "title": "Name the service",
-      "goal": "Name the service running on that port, from its port number and banner.",
+      "goal": "Name the service running on that port, from what it says about itself.",
       "tool": "Use nmap's version detection to read the service and its banner.",
       "do": "nmap -sV {target_ip}",
       "expect": "The open row now has a SERVICE (and VERSION) column naming what answers there.",
-      "hint": "The SERVICE column is nmap's name for it. Common ones: 21 ftp, 22 ssh, 23 telnet, 25 smtp, 80 http, 443 https, 3306 mysql.",
+      "hint": "-sV talks to the service, so SERVICE is no longer a guess from the port number. It is one of ftp, ssh, telnet, smtp, http, https or mysql. nmap shows https as ssl/http.",
       "frameworks": [
         "attack:T1046"
       ],
