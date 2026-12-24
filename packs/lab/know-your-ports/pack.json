@@ -3,9 +3,9 @@
   "id": "know-your-ports",
   "type": "lab",
   "title": "Know your ports (service roulette)",
-  "summary": "The target runs exactly one network service, picked at random each time the lab starts. Scan it, name the service from its port and banner, and say whether it protects its traffic. Everyone gets the same questions on a different service.",
-  "version": "1.0.0",
-  "released": "2026-12-10",
+  "summary": "The target runs exactly one network service, picked at random each time the lab starts. Scan it, name the service from what it says about itself, and say whether it protects its traffic. Everyone gets the same questions on a different service.",
+  "version": "1.1.0",
+  "released": "2026-12-24",
   "level": "intro",
   "minutes": 30,
   "frameworks": [
@@ -33,6 +33,11 @@
   "publisher": "Dire Wolf Security",
   "license": "CC-BY-SA-4.0",
   "changes": [
+    {
+      "version": "1.1.0",
+      "date": "2026-12-24",
+      "notes": "Three levels. Competent moves the service to another port. Expert adds a firewall. Needs no new template. Load it in a ForgeRange that has the three levels."
+    },
     {
       "version": "1.0.0",
       "date": "2026-12-10",

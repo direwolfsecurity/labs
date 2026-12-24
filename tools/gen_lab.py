@@ -140,6 +140,9 @@ def build_lab(recipe: dict, drafts: list[dict]) -> dict:
     for e in recipe.get("setup", []):
         if e.get("do") == "run-facts":
             fact_ids.update(e.get("facts", []))
+    environment = recipe.get("environment")  # what Competent and Expert change (LAB-PACKS.md)
+    if environment:
+        fact_ids.add("port")  # ForgeRange makes it: the port this student has to find
 
     tasks = []
     for task in recipe["tasks"]:
@@ -164,7 +167,7 @@ def build_lab(recipe: dict, drafts: list[dict]) -> dict:
             if "flag" in q and q["flag"] not in flag_ids:
                 die(f"task {task['id']} q={q['id']}: flag '{q['flag']}' is not defined in setup")
             if "fact" in q and q["fact"] not in fact_ids:
-                die(f"task {task['id']} q={q['id']}: fact '{q['fact']}' is not produced by any run-facts setup step")
+                die(f"task {task['id']} q={q['id']}: fact '{q['fact']}' is not produced by a run-facts setup step or an environment")
         tasks.append(built)
 
     return {
@@ -172,6 +175,7 @@ def build_lab(recipe: dict, drafts: list[dict]) -> dict:
         "intro": recipe["intro"],
         "machines": machines,
         **({"setup": setup} if setup else {}),
+        **({"environment": environment} if environment else {}),
         "tasks": tasks,
     }
 

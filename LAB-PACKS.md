@@ -20,26 +20,60 @@ The two first labs are the examples: [`find-the-service`](packs/lab/find-the-ser
 
 ## The levels: write each task once
 
-ForgeRange follows the Dreyfus model: the same lab at five levels, with less help each step up. You write each
-task once, in parts, and the level the student picks decides which parts they see.
+ForgeRange follows the Dreyfus model: the same lab at three levels, with less help each step up. You write each
+task once, in parts, and the level the student picks decides which parts they see. A lab can also make the
+**environment** harder at the same time (next section).
 
 | Part | What to write | Shown at |
 |---|---|---|
-| `goal` (required) | What to find out or do, as a goal: "Find which TCP port on {target_ip} is open." | 1, 2, 3, 4 |
-| `tool` | The tool to use: "Use nmap with a TCP connect scan." | 1, 2 |
-| `do` | The exact command: `nmap -sT {target_ip}` | 1 |
-| `expect` | What they should see: "A table with PORT, STATE and SERVICE." | 1 |
-| `hint` | A nudge, not the answer. Costs half the task's points. | the levels in `hint_levels` (default 2 and 3) |
+| `goal` (required) | What to find out or do, as a goal: "Find which TCP port on {target_ip} is open." | Novice, Competent |
+| `tool` | The tool to use: "Use nmap with a TCP connect scan." | Novice; at Competent it is the first line of the hint |
+| `do` | The exact command: `nmap -sT {target_ip}` | Novice |
+| `expect` | What they should see: "A table with PORT, STATE and SERVICE." | Novice |
+| `hint` | A nudge, not the answer. Costs half the task's points. | Competent |
 
 | Level | The student sees |
 |---|---|
 | 1 Novice | goal, tool, exact command, what they should see |
-| 2 Advanced beginner | goal and tool, hint button |
-| 3 Competent | goal, hint button |
-| 4 Proficient | goal |
+| 3 Competent | goal, hint button (the hint is the `tool` line, then `hint`) |
 | 5 Expert | only the lab's `objective`, then the questions (no task titles, no hints) |
 
-The questions and points are the same at every level. The level is recorded with the score.
+The questions and points are the same at every level. The level is recorded with the score. The numbers come from
+the five-step Dreyfus scale; 2 and 4 are not used, because they were too close to their neighbors.
+
+## The environment: a harder target at Competent and Expert
+
+Add one entry to `lab.json` and ForgeRange also changes what the student is up against. It is all done inside the
+target, so you don't change the template or write a second lab:
+
+```json
+"environment": {"machine": "target", "port": 22, "neighbors": ["web", "mail", "printer"]}
+```
+
+| Level | What changes |
+|---|---|
+| 1 Novice | Nothing: one target, the normal port |
+| 3 Competent | The service answers on another port, picked for each run. The normal port is closed |
+| 5 Expert | Another port, a firewall that drops everything else (ping still works), the `neighbors`, and the page does not show the target's address |
+
+- `machine`: the target it applies to.
+- `port`: the service's normal TCP port. If a `run-facts` step picks the service, give the name of the fact that
+  holds the port (`"port": "port"`), as in [`know-your-ports`](packs/lab/know-your-ports/lab.json).
+- `neighbors` (optional, up to 3): small extra machines: `web`, `mail`, `ftp`, `printer`. Leave out any kind that
+  could be mistaken for the target.
+
+Write the lab so it is true at all three levels:
+
+- Ask for the port with `"fact": "port"`. ForgeRange makes that fact for every run, and accepts `8022` and
+  `8022/tcp`. A fixed answer would be wrong for most students, so the check refuses it.
+- Don't put `{target_ip}` in the `objective`, the `intro` or a question. Expert students have to find it.
+- `do` and `expect` are only for Novice, so they can use the normal port. `goal` and `hint` are for Competent, so
+  don't name a port there. Say how the tool takes another port ("add -s and the port number").
+- nmap without `-sV` guesses the service from the port number, so its guess is wrong on a moved port.
+
+**Leave the entry out** when the network is not part of the lesson, as in
+[`linux-first-steps`](packs/lab/linux-first-steps/lab.json). Only the instructions change then. Leave it out too if
+the service uses UDP or more than one port; FTP file transfers don't get through the Expert firewall.
 
 ## Machines and addresses
 
@@ -101,7 +135,7 @@ Each question has exactly one of:
   Make them with `python tools/hash_answer.py 22 "22/tcp"`.
 - `answers`: the right answers as plain text (only for a private repo).
 - `flag`: the id of a flag from `setup`.
-- `fact`: the name of a fact from a `run-facts` step.
+- `fact`: the name of a fact from a `run-facts` step, or `port` in a lab with an `environment`.
 
 Answers are compared without outside spaces, with inside spaces made single, and not case-sensitive. List every
 spelling you accept (`22` and `22/tcp`). Ask for one short thing and say its form: "(just the number)".

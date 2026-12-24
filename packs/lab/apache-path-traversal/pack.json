@@ -4,8 +4,8 @@
   "type": "lab",
   "title": "Walk out of the web root",
   "summary": "A web server runs a version of Apache with a famous bug. Walk out of the web root to read files you should not see, then turn that into running a command and reading the flag.",
-  "version": "1.0.2",
-  "released": "2026-12-16",
+  "version": "1.1.0",
+  "released": "2026-12-24",
   "level": "core",
   "minutes": 45,
   "frameworks": [
@@ -31,6 +31,11 @@
   "publisher": "Dire Wolf Security",
   "license": "CC-BY-SA-4.0",
   "changes": [
+    {
+      "version": "1.1.0",
+      "date": "2026-12-24",
+      "notes": "Three levels. Competent moves the web server to another port. Expert adds a firewall and other machines. Needs no new template. Load it in a ForgeRange that has the three levels."
+    },
     {
       "version": "1.0.2",
       "date": "2026-12-16",

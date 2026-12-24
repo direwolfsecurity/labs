@@ -106,7 +106,7 @@ list, used by Dire Wolf's labs. A teacher elsewhere uses their own task list wit
   "attack": ["attack:T1190", "attack:T1059.004"],   // lab-level techniques (override wins)
   "cip": {"cluster": "11.0901", "tasks": [], "covers": "scanning, web-app exploitation, documenting an exploit"},
 
-  "objective": "Shown to level-5 (Expert) students instead of the task titles.",
+  "objective": "Shown to Expert students instead of the task titles.",
   "intro": "Where the student works, what is on the Kali box already.",
 
   "target": {                            // the BAKE layer -> golden template
@@ -126,6 +126,8 @@ list, used by Dire Wolf's labs. A teacher elsewhere uses their own task list wit
     {"do": "flag", "id": "web-flag", "path": "/var/www/flag.txt", "owner": "www-data"}
   ],
 
+  "environment": {"machine": "target", "port": 80, "neighbors": ["mail", "ftp"]},   // optional: a harder target at Competent and Expert (LAB-PACKS.md)
+
   "tasks": [                             // written once; levels reveal different parts (LAB-PACKS.md)
     {
       "id": "find-the-port",
@@ -134,11 +136,11 @@ list, used by Dire Wolf's labs. A teacher elsewhere uses their own task list wit
       "tool": "Use nmap with a TCP connect scan.",
       "do": "nmap -sT {target_ip}",
       "expect": "A table with one open port, http in the SERVICE column.",
-      "hint": "Web servers usually listen on port 80.",
+      "hint": "Look for the row whose STATE is open.",
       "attack": ["attack:T1046"],
       "questions": [
         {"id": "port", "ask": "Which TCP port is open? (just the number)",
-         "answers": ["80", "80/tcp"], "points": 5}
+         "fact": "port", "points": 5}
       ]
     }
   ]
@@ -153,7 +155,8 @@ public repo never shows them. Use:
 - `answers`: list every spelling you accept (`"80"`, `"80/tcp"`). Compared with outside spaces
   removed, inside spaces collapsed, case-insensitive — same as `tools/hash_answer.py`.
 - `flag`: the id of a `flag` from `setup`, for per-student flags.
-- `fact`: the name of a fact from a `run-facts` setup step, for per-run (randomized) answers. See below.
+- `fact`: the name of a fact from a `run-facts` setup step, for per-run (randomized) answers (see below), or
+  `port` when the recipe has an `environment`.
 
 Exactly one of `answers` / `flag` / `fact` per question. Points 1–100.
 
